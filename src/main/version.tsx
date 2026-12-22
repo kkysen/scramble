@@ -25,7 +25,6 @@ export const Version: FC = () => {
         hour: "numeric",
         minute: "2-digit",
         second: "2-digit",
-        timeZoneName: "short",
     });
     return <details className="version">
         <summary>v{version}{modified && " (modified)"}</summary>

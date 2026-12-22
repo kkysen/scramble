@@ -14,6 +14,11 @@ test("the version shows its commit, in the user's time zone", async ({page}) => 
     await page.getByText(`v1.0.${git("rev-list", "--count", "HEAD")}`).click();
     await expect(commit).toBeVisible();
     const time = page.locator(".version time");
-    await expect(time).toHaveAttribute("datetime", git("log", "-1", "--format=%cI"));
-    await expect(time).toContainText("GMT+9");
+    const commitDate = git("log", "-1", "--format=%cI");
+    await expect(time).toHaveAttribute("datetime", commitDate);
+    await expect(time).toHaveText(new Date(commitDate).toLocaleString("en-US", {
+        dateStyle: "medium",
+        timeStyle: "medium",
+        timeZone: "Asia/Tokyo",
+    }));
 });
