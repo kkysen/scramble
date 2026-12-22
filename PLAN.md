@@ -31,6 +31,7 @@ All the current lexicons stay for now, with English the first to improve.
 ## Decided
 
 - The best score is the fewest moves of any win, for each lexicon and size, and then the least time.
+  Past games can be sorted by either, and shown for only one lexicon and size.
 - The average score is only of wins, and games given up on are counted separately.
 - Par is the fewest swaps from the first board to the hidden words, so it can be beaten with other words.
 - The number of solutions and the fewest possible moves show during the whole game, which is an acceptable hint.

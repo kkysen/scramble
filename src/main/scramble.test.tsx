@@ -3,6 +3,7 @@ import {afterAll, afterEach, beforeEach, expect, mock, spyOn, test} from "bun:te
 import {act, StrictMode} from "react";
 import {createRoot, type Root} from "react-dom/client";
 import {lexicons} from "./lexicons";
+import {addToHistory} from "./history";
 import {persistIfInstalled} from "./persistence";
 import {startGame} from "./rules";
 import {saveGame} from "./savedGame";
@@ -216,6 +217,32 @@ test("a win is the best score, and is kept with its boards", async () => {
     expect(document.querySelectorAll(".history details")).toHaveLength(1);
     expect(find(".history summary").textContent).toStartWith("Won in 3 moves and 0:05");
     expect(textOf(document.querySelectorAll(".history .letter"))).toBe("TEAATAAATTEA");
+});
+
+test("past games can be sorted, and shown for only one lexicon and size", async () => {
+    const add = (endedAt: number, numMoves: number, time: number, solution: readonly string[]) =>
+        addToHistory({
+            endedAt,
+            lexicon: "American English",
+            outcome: {result: "won", numMoves, time},
+            solution,
+            start: solution,
+            end: solution,
+        });
+    add(1, 9, 1000, ["a", "at", "tea"]);
+    add(2, 4, 8000, ["a", "at", "tea"]);
+    add(3, 1, 3000, ["a", "at"]);
+    const listed = () =>
+        [...document.querySelectorAll(".history summary")].map(e => /\d+ moves?/.exec(e.textContent ?? "")?.[0]);
+    await open();
+    await click(button("Past games"));
+    expect(listed()).toEqual(["1 move", "4 moves", "9 moves"]);
+    await choose("Order", "time");
+    expect(listed()).toEqual(["9 moves", "1 move", "4 moves"]);
+    await choose("Games", "American English, size 3");
+    expect(listed()).toEqual(["9 moves", "4 moves"]);
+    await choose("Order", "moves");
+    expect(listed()).toEqual(["4 moves", "9 moves"]);
 });
 
 async function setVisibility(state: DocumentVisibilityState) {

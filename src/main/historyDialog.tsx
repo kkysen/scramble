@@ -1,11 +1,25 @@
 import {type CSSProperties, type FC, useEffect, useRef, useState} from "react";
-import {type FinishedGame, loadHistory} from "./history";
+import {type FinishedGame, type HistoryOrder, loadHistory, sortHistory} from "./history";
 import {displayLetter} from "./letters";
 import {isPersisted, persist} from "./persistence";
 import {describeScore} from "./rules";
+import {Select} from "./select";
 
 /** How many games to show at first, and how many more each time. */
 const pageSize = 50;
+
+const orders: readonly {readonly value: HistoryOrder; readonly label: string}[] = [
+    {value: "newest", label: "Newest"},
+    {value: "moves", label: "Fewest moves"},
+    {value: "time", label: "Fastest"},
+];
+
+const allKinds = "all";
+
+/** Only the scores of games of the same kind can be compared. */
+function kindOf({lexicon, solution}: FinishedGame): string {
+    return `${lexicon}, size ${solution.length}`;
+}
 
 const SmallBoard: FC<{label: string; words: readonly string[]; solved: boolean}> = ({label, words, solved}) => (
     <figure>
@@ -81,7 +95,14 @@ const KeepGames: FC = () => {
 export const History: FC = () => {
     const dialog = useRef<HTMLDialogElement>(null);
     const [games, setGames] = useState<readonly FinishedGame[]>([]);
+    const [kind, setKind] = useState(allKinds);
+    const [order, setOrder] = useState<HistoryOrder>("newest");
     const [numShown, setNumShown] = useState(pageSize);
+    const kinds = [...new Set(games.map(kindOf))].sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+    const listed = sortHistory(
+        games.filter(game => kind === allKinds || kindOf(game) === kind),
+        order,
+    );
     return (
         <>
             <button
@@ -89,6 +110,8 @@ export const History: FC = () => {
                 aria-label="Past games"
                 onClick={() => {
                     setGames(loadHistory().reverse());
+                    setKind(allKinds);
+                    setOrder("newest");
                     setNumShown(pageSize);
                     dialog.current?.showModal();
                 }}
@@ -107,11 +130,38 @@ export const History: FC = () => {
                 <h2 id="history-title">Past Games</h2>
                 {games.length > 0 && <KeepGames />}
                 {games.length === 0 && <p>Games you win or give up on show up here.</p>}
-                {games.slice(0, numShown).map((game, i) => (
-                    // The list only changes while it's closed.
-                    <PastGame key={`${game.endedAt} ${i}`} game={game} />
+                {games.length > 1 && (
+                    <div className="options">
+                        <Select
+                            label="Games"
+                            options={[
+                                {value: allKinds, label: "All"},
+                                ...kinds.map(kind => ({value: kind, label: kind})),
+                            ]}
+                            value={kind}
+                            onChange={kind => {
+                                setKind(kind);
+                                setNumShown(pageSize);
+                            }}
+                        />
+                        <Select
+                            label="Order"
+                            options={orders}
+                            value={order}
+                            onChange={value => {
+                                setOrder(orders.find(e => e.value === value)?.value ?? "newest");
+                                setNumShown(pageSize);
+                            }}
+                        />
+                    </div>
+                )}
+                {listed.slice(0, numShown).map(game => (
+                    // Its place among all of them, so that an open game stays open when they're sorted.
+                    <PastGame key={games.indexOf(game)} game={game} />
                 ))}
-                {games.length > numShown && <button onClick={() => setNumShown(numShown + pageSize)}>Show More</button>}
+                {listed.length > numShown && (
+                    <button onClick={() => setNumShown(numShown + pageSize)}>Show More</button>
+                )}
                 <form method="dialog">
                     <button>Close</button>
                 </form>

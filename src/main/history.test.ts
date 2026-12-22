@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {type FinishedGame, finishedGame, parseFinishedGame, statsOf} from "./history";
+import {type FinishedGame, finishedGame, type HistoryOrder, parseFinishedGame, sortHistory, statsOf} from "./history";
 import {checkWin, giveUp, shuffleGame, startGame, swap} from "./rules";
 
 const started = startGame(["a", "at", "tea"]);
@@ -25,6 +25,29 @@ test("giving up keeps the board that was given up on", () => {
 test("unfinished games, and ones that started solved, aren't kept", () => {
     expect(finishedGame("English", played, 5)).toBeUndefined();
     expect(finishedGame("English", checkWin(started, isWord), 5)).toBeUndefined();
+});
+
+test("games sort by fewest moves or fastest, with the other breaking ties, and the ones given up on last", () => {
+    const finished = (endedAt: number, result: "won" | "gaveUp", numMoves: number, time: number): FinishedGame => ({
+        endedAt,
+        lexicon: "English",
+        outcome: {result, numMoves, time},
+        solution: started.solution,
+        start: started.words,
+        end: started.words,
+    });
+    const history = [
+        finished(5, "gaveUp", 1, 1000),
+        finished(4, "won", 9, 5000),
+        // The same whole second as the last one.
+        finished(3, "won", 7, 5900),
+        finished(2, "won", 7, 8000),
+        finished(1, "won", 12, 2000),
+    ];
+    const sorted = (order: HistoryOrder) => sortHistory(history, order).map(game => game.endedAt);
+    expect(sorted("newest")).toEqual([5, 4, 3, 2, 1]);
+    expect(sorted("moves")).toEqual([3, 2, 4, 1, 5]);
+    expect(sorted("time")).toEqual([1, 3, 4, 2, 5]);
 });
 
 test("stats are only of games with the same lexicon and size, and scores only of wins", () => {

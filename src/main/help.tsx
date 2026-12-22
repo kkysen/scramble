@@ -42,7 +42,10 @@ export const Help: FC = () => {
                         fastest time. Your average is of your wins, not games you gave up on. The timer stops while the
                         game is hidden.
                     </li>
-                    <li>The clock button shows your past games and their boards, which are kept in this browser.</li>
+                    <li>
+                        The clock button shows your past games and their boards, which are kept in this browser. You can
+                        sort them by fewest moves or fastest time.
+                    </li>
                     <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
                 </ul>
                 <h3>Par</h3>

@@ -23,6 +23,11 @@ export function compareScores(a: Outcome, b: Outcome): number {
     return a.numMoves - b.numMoves || wholeSeconds(a.time) - wholeSeconds(b.time);
 }
 
+/** The fastest first, and then the fewest moves. */
+export function compareTimes(a: Outcome, b: Outcome): number {
+    return wholeSeconds(a.time) - wholeSeconds(b.time) || a.numMoves - b.numMoves;
+}
+
 /** Averages have a fraction of a move, so they are rounded to a tenth. */
 export function describeScore({numMoves, time}: Pick<Outcome, "numMoves" | "time">): string {
     return `${countMoves(Math.round(numMoves * 10) / 10)} and ${formatTime(time)}`;

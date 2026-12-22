@@ -1,4 +1,4 @@
-import {compareScores, firstBoard, type GameState, type Outcome} from "./rules";
+import {compareScores, compareTimes, firstBoard, type GameState, type Outcome} from "./rules";
 import {isBoard, isBoardOf, isCount, isObject, isOutcome} from "./savedGame";
 import {trySave} from "./storage";
 
@@ -94,6 +94,19 @@ export function statsOf(history: readonly FinishedGame[], lexicon: string, size:
             ? undefined
             : {numMoves: mean(wins.map(win => win.numMoves)), time: mean(wins.map(win => win.time))};
     return {numGames: outcomes.length, wins, average};
+}
+
+export type HistoryOrder = "newest" | "moves" | "time";
+
+/** Sort games that are newest first. Giving up isn't a score, so by score, those games come after every win. */
+export function sortHistory(newestFirst: readonly FinishedGame[], order: HistoryOrder): readonly FinishedGame[] {
+    if (order === "newest") {
+        return newestFirst;
+    }
+    const compare = order === "moves" ? compareScores : compareTimes;
+    const wins = newestFirst.filter(game => game.outcome.result === "won");
+    const others = newestFirst.filter(game => game.outcome.result !== "won");
+    return [...wins.sort((a, b) => compare(a.outcome, b.outcome)), ...others];
 }
 
 /** Save another finished game, and return all of them. */
