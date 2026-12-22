@@ -25,6 +25,23 @@ function buildInfo(): BuildInfo {
     };
 }
 
+interface Manifest {
+    readonly icons: readonly {readonly src: string}[];
+}
+
+/** Add a hash of each icon to its URL in the manifest, since Chrome only updates an installed icon if its URL changes. */
+async function versionIcons(outDir: string) {
+    const path = join(outDir, "manifest.json");
+    const manifest = JSON.parse(await readFile(path, "utf8")) as Manifest;
+    const icons = await Promise.all(
+        manifest.icons.map(async icon => {
+            const hash = createHash("sha256").update(await readFile(join(outDir, icon.src)));
+            return {...icon, src: `${icon.src}?v=${hash.digest("hex").slice(0, 16)}`};
+        }),
+    );
+    await writeFile(path, JSON.stringify({...manifest, icons}));
+}
+
 /** Tell the service worker, `sw/sw.ts`, which files to save: all of them except the lexicons. */
 function precache(): Plugin {
     let outDir = "";
@@ -35,6 +52,8 @@ function precache(): Plugin {
             outDir = join(config.root, config.build.outDir);
         },
         async closeBundle() {
+            // Before the manifest is hashed below.
+            await versionIcons(outDir);
             const entries = await readdir(outDir, {recursive: true, withFileTypes: true});
             const paths = entries
                 .filter(entry => entry.isFile())
