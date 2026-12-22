@@ -87,7 +87,6 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
         this.handles = handles as {readonly [K in keyof Index]: LexiconHandle<Index[K]>};
         this.defaultNameKey = "scramble.lexicon.saved"; // `scramble.js` writes to `scramble.lexicon.default`
         this.defaultName = this.getSavedName() ?? fallbackName;
-        this.default().get(); // fetch immediately
     }
 
     [Symbol.iterator](): IterableIterator<LexiconHandle<Index[keyof Index]>> {

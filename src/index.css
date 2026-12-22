@@ -138,9 +138,35 @@ dialog li + li {
     margin-top: 0.4rem;
 }
 
+.modes {
+    display: flex;
+}
+
+.modes button {
+    min-height: 2.25rem;
+}
+
+.modes button:first-child {
+    border-radius: 6px 0 0 6px;
+}
+
+.modes button:last-child {
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+}
+
+.modes button[aria-pressed="true"] {
+    background-color: var(--text);
+    color: var(--background);
+}
+
+.day {
+    color: var(--muted);
+}
+
 .board {
     /* As large as fits the width, and leaves room for everything else in the height. */
-    --letter: min(4.5rem, (min(100vw, 40rem) - 1.5rem) / var(--size), max(1.75rem, (100dvh - 18.5rem) / var(--size)));
+    --letter: min(4.5rem, (min(100vw, 40rem) - 1.5rem) / var(--size), max(1.75rem, (100dvh - 21.75rem) / var(--size)));
 }
 
 .history {
@@ -312,6 +338,17 @@ dialog li + li {
 /* so that they all fit in a row on a phone 360 pixels wide */
 .actions button {
     padding: 0 0.55rem;
+}
+
+/* or it leaves a gap */
+.shared:empty {
+    position: absolute;
+}
+
+/* below the buttons, only once there is something to say */
+.shared:not(:empty) {
+    order: 1;
+    width: 100%;
 }
 
 .options {

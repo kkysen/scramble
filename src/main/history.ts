@@ -1,3 +1,4 @@
+import {isDay} from "./day";
 import {gameSeparator, packGame, unpackGame} from "./historyPacking";
 import {compareScores, compareTimes, firstBoard, type GameState, type Outcome} from "./rules";
 import {isBoard, isBoardOf, isCount, isObject, isOutcome} from "./savedGame";
@@ -17,10 +18,17 @@ export interface FinishedGame {
     readonly start: readonly string[];
     /** The board that won, or the one that was given up on. */
     readonly end: readonly string[];
+    /** The day whose daily puzzle it was, like `2026-12-22`, if it was one. */
+    readonly daily?: string;
 }
 
 /** The record of a game that has just ended, or nothing if it started solved, and so wasn't played. */
-export function finishedGame(lexicon: string, game: GameState, endedAt: number): FinishedGame | undefined {
+export function finishedGame(
+    lexicon: string,
+    game: GameState,
+    endedAt: number,
+    daily?: string,
+): FinishedGame | undefined {
     const {solution, words, steps, outcome} = game;
     if (!outcome || (outcome.result === "won" && outcome.numMoves === 0)) {
         return undefined;
@@ -33,6 +41,7 @@ export function finishedGame(lexicon: string, game: GameState, endedAt: number):
         start: firstBoard(game),
         // Giving up replaced the board with the solution.
         end: outcome.result === "gaveUp" ? (steps.at(-1)?.words ?? words) : words,
+        ...(daily !== undefined && {daily}),
     };
 }
 
@@ -52,18 +61,19 @@ export function parseFinishedGame(value: unknown): FinishedGame | undefined {
     if (!isObject(value)) {
         return undefined;
     }
-    const {endedAt, lexicon, outcome, solution, start, end} = value;
+    const {endedAt, lexicon, outcome, solution, start, end, daily} = value;
     if (
         !isCount(endedAt) ||
         typeof lexicon !== "string" ||
         !isOutcome(outcome) ||
         !isBoard(solution) ||
         !isBoardOf(start, solution) ||
-        !isBoardOf(end, solution)
+        !isBoardOf(end, solution) ||
+        !(daily === undefined || isDay(daily))
     ) {
         return undefined;
     }
-    return {endedAt, lexicon, outcome, solution, start, end};
+    return {endedAt, lexicon, outcome, solution, start, end, ...(daily !== undefined && {daily})};
 }
 
 /** What's saved, apart from what can't be read, which is kept to save again. */

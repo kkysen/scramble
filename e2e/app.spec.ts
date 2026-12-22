@@ -74,6 +74,7 @@ test.use({serviceWorkers: "allow"});
 async function open(page: Page, site: Site) {
     await page.goto(site.url);
     await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.getByRole("button", {name: "Free Play"}).click();
     await expect(page.getByLabel("Size")).toBeVisible();
     await savedLexicons(page, 1);
 }

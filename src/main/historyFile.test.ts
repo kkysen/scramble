@@ -16,6 +16,8 @@ test("exported games are read back", () => {
     const text = exportGames(games);
     expect(text).toContain('"endedAt":"2023-11-14T22:13:20.000Z"');
     expect(parseExport(text)).toEqual({games, numUnread: 0});
+    const daily = {...game, daily: "2023-11-14"};
+    expect(parseExport(exportGames([daily]))).toEqual({games: [daily], numUnread: 0});
     expect(parseExport(exportGames([]))).toEqual({games: [], numUnread: 0});
 });
 

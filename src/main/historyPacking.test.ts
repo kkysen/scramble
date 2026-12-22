@@ -16,6 +16,7 @@ const game = (changes: Partial<FinishedGame>): FinishedGame => ({
 test.each([
     ["a win with the hidden words", game({})],
     ["a win with other words", game({end: ["a", "ta", "eat"]})],
+    ["a daily puzzle", game({daily: "2026-12-22"})],
     ["a game given up on", game({outcome: {result: "gaveUp", numMoves: 0, time: 0}, end: ["t", "ea", "ata"]})],
     [
         "letters outside of ASCII",
@@ -40,6 +41,8 @@ test("junk isn't read", () => {
         packed.replace(",14,", ",,"),
         packed.replace("teaata", "teaat"),
         `${packed},`,
+        `${packed},12!`,
+        `${packed},g5g,`,
     ]) {
         expect(parseFinishedGame(unpackGame("English", junk))).toBeUndefined();
     }

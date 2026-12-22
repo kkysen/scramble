@@ -1,3 +1,4 @@
+import {dayNumber, dayOfNumber} from "./day";
 import type {FinishedGame} from "./history";
 
 // Neither is in any lexicon's words, and JSON doesn't escape them.
@@ -7,7 +8,7 @@ const fieldSeparator = ",";
 const results = {won: "w", gaveUp: "g"} as const;
 
 /** A game as a short string, without its lexicon, and only to the second of when it ended. */
-export function packGame({endedAt, outcome, solution, start, end}: FinishedGame): string {
+export function packGame({endedAt, outcome, solution, start, end, daily}: FinishedGame): string {
     const solutionLetters = solution.join("");
     const endLetters = end.join("");
     return [
@@ -19,16 +20,18 @@ export function packGame({endedAt, outcome, solution, start, end}: FinishedGame)
         start.join(""),
         // Most wins are with the hidden words.
         endLetters === solutionLetters ? "" : endLetters,
+        // Only daily puzzles have this field at all.
+        ...(daily === undefined ? [] : [dayNumber(daily).toString(36)]),
     ].join(fieldSeparator);
 }
 
 /** What a packed game says, which still has to be checked, or nothing if it isn't laid out like one. */
 export function unpackGame(lexicon: string, packed: string) {
     const fields = packed.split(fieldSeparator);
-    if (fields.length !== 7) {
+    if (fields.length !== 7 && fields.length !== 8) {
         return undefined;
     }
-    const [endedAt, result, numMoves, time, solution, start, end] = fields as [
+    const [endedAt, result, numMoves, time, solution, start, end, daily] = fields as [
         string,
         string,
         string,
@@ -36,6 +39,7 @@ export function unpackGame(lexicon: string, packed: string) {
         string,
         string,
         string,
+        string?,
     ];
     return {
         endedAt: parseBase36(endedAt) * 1000,
@@ -48,6 +52,8 @@ export function unpackGame(lexicon: string, packed: string) {
         solution: splitBoard(solution),
         start: splitBoard(start),
         end: splitBoard(end || solution),
+        // One that isn't a day has to be noticed, so it can't be left out.
+        ...(daily !== undefined && {daily: dayOfNumber(parseBase36(daily)) ?? null}),
     };
 }
 

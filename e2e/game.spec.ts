@@ -16,9 +16,10 @@ async function seedRandom(page: Page) {
     });
 }
 
-/** Open the page, with an unsolved board of a, at, and tea. */
+/** Open free play, with an unsolved board of a, at, and tea. */
 async function openUnsolved(page: Page): Promise<Locator> {
     await page.goto("");
+    await page.getByRole("button", {name: "Free Play"}).click();
     const letters = page.getByTestId("letter");
     // If the app starts to use random numbers differently, choose another seed that gives an unsolved board.
     await expect(letters).toHaveText([..."TEAATA"]);
@@ -147,13 +148,7 @@ test("a whole game, by mouse and keyboard, across reloads", async ({page}) => {
 
 test("everything fits the width of small screens", async ({page}) => {
     await page.unroute("**/lexicons/American%20English.txt*");
-    // The real lexicon, at the default size.
-    await page.goto("");
-    const letters = page.getByTestId("letter");
-    await expect(letters).toHaveCount(10);
-    for (const size of [4, 15]) {
-        await page.getByLabel("Size").selectOption(`${size}`);
-        await expect(letters).toHaveCount((size * (size + 1)) / 2);
+    async function expectToFit() {
         for (const {width, height} of [
             {width: 320, height: 568},
             {width: 390, height: 664},
@@ -162,5 +157,19 @@ test("everything fits the width of small screens", async ({page}) => {
             await page.setViewportSize({width, height});
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
         }
+    }
+    // The daily puzzle, and then free play at the default size and a big one, with the real lexicon.
+    await page.goto("");
+    const letters = page.getByTestId("letter");
+    await expect(letters).toHaveCount(15);
+    await page.getByRole("button", {name: "Give Up"}).click();
+    await expect(page.getByRole("button", {name: "Share"})).toBeVisible();
+    await expectToFit();
+    await page.getByRole("button", {name: "Free Play"}).click();
+    await expect(letters).toHaveCount(10);
+    for (const size of [4, 15]) {
+        await page.getByLabel("Size").selectOption(`${size}`);
+        await expect(letters).toHaveCount((size * (size + 1)) / 2);
+        await expectToFit();
     }
 });

@@ -1,23 +1,52 @@
 import type {Position} from "./letters";
 import type {Lexicon} from "./lexicon";
 import type {GameState, Outcome, Step} from "./rules";
+import type {Playing} from "./session";
 import {trySave} from "./storage";
 
 const key = "scramble.game.saved";
+/** Apart from the free game, so that both can be gone on with. */
+const dailyKey = "scramble.daily.saved";
 
 export function saveGame(lexicon: Lexicon, game: GameState) {
     trySave(key, {lexicon: lexicon.name, game});
 }
 
+/** Save the daily puzzle of `day`, in place of any other day's. */
+export function saveDaily(day: string, lexicon: Lexicon, game: GameState) {
+    trySave(dailyKey, {day, lexicon: lexicon.name, game});
+}
+
+export function saveSession({lexicon, game, daily}: Playing) {
+    if (daily === undefined) {
+        saveGame(lexicon, game);
+    } else {
+        saveDaily(daily, lexicon, game);
+    }
+}
+
 /** The saved game, if it's one of this lexicon's. */
 export function loadGame(lexicon: Lexicon): GameState | undefined {
+    return load(key, lexicon, () => true);
+}
+
+/** The saved daily puzzle, if it's the one of `day`. */
+export function loadDaily(day: string, lexicon: Lexicon): GameState | undefined {
+    return load(dailyKey, lexicon, saved => saved["day"] === day);
+}
+
+function load(
+    key: string,
+    lexicon: Lexicon,
+    isWanted: (saved: {readonly [key: string]: unknown}) => boolean,
+): GameState | undefined {
     const json = localStorage.getItem(key);
     if (json === null) {
         return undefined;
     }
     try {
         const saved: unknown = JSON.parse(json);
-        if (!isObject(saved) || saved["lexicon"] !== lexicon.name) {
+        if (!isObject(saved) || saved["lexicon"] !== lexicon.name || !isWanted(saved)) {
             return undefined;
         }
         const game = parseGame(saved["game"]);

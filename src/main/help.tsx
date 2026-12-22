@@ -43,11 +43,18 @@ export const Help: FC = () => {
                         game is hidden.
                     </li>
                     <li>
+                        The daily puzzle is the same for everyone, and there's a new one at midnight. Win one every day
+                        to keep your streak. Giving up breaks it. In free play, you can play as many games as you like.
+                    </li>
+                    <li>
                         The clock button shows your past games and their boards, which are kept in this browser. You can
                         sort them by fewest moves or fastest time, and export them to a file to import on another
                         device.
                     </li>
-                    <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
+                    <li>
+                        The lexicon is the word list. In free play, pick another one, or another size, to start a new
+                        game.
+                    </li>
                 </ul>
                 <h3>Par</h3>
                 <AboutPar />

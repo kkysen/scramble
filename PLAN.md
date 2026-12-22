@@ -11,26 +11,16 @@ Items marked "undecided" are proposals that still need a decision.
 - [ ] Stop printing the solution to the console.
       It is there on purpose for now.
 
-## 2. Daily puzzle
-
-- [ ] The same board for everyone each day, which opens by default, with free play alongside it.
-      It uses American English, and changes at each player's midnight.
-- [ ] Undecided: one puzzle a day, or one for each size, and which size.
-- [ ] Undecided: work out many days of boards ahead of time in GitHub Actions,
-      with their solution counts and fewest moves, so that no player has to.
-- [ ] A result to share, without spoilers.
-- [ ] Streaks, which giving up breaks.
-
-## 3. Leaderboard
+## 2. Leaderboard
 
 - [ ] Each day's ranking, by fewest moves and then time, with streaks.
 - [ ] Global averages, next to your own.
-- [ ] Undecided: a Cloudflare Worker and its D1 database, on the free plan, which store as little as possible.
+- [ ] A Cloudflare Worker and its D1 database, on the free plan, which store as little as possible.
       The Worker replays the moves to check a result, and then drops them.
-- [ ] Undecided: no accounts, only a name and a secret key made in the browser,
+- [ ] No accounts, only a name and a secret key made in the browser,
       which moves to another device along with the exported games.
 
-## 4. Lexicons
+## 3. Lexicons
 
 All the current lexicons stay for now, with English the first to improve.
 
@@ -42,6 +32,14 @@ All the current lexicons stay for now, with English the first to improve.
 ## Decided
 
 - No hints.
+- There is one daily puzzle, of size 5 in American English, the same for everyone, which changes at each player's midnight.
+  Each day opens on it, and then on whichever of it and free play was last chosen that day.
+- Every browser works the daily puzzle out from the date, so there is nothing to generate ahead of time.
+  Its words are picked so that changing a few words of the lexicon rarely changes it,
+  and its shuffles are the same for everyone too, so that no one is luckier.
+- A streak is of daily puzzles won on days in a row. Giving up or missing a day breaks it.
+  Only the first result of each day counts.
+- A shared result has the moves, the time, and the streak, but none of the words.
 - The best score is the fewest moves of any win, for each lexicon and size, and then the least time.
   Past games can be sorted by either, and shown for only one lexicon and size.
 - The average score is only of wins, and games given up on are counted separately.

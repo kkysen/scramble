@@ -1,39 +1,32 @@
 import {type FC, useEffect, useMemo, useState} from "react";
-import {flushSync} from "react-dom";
 import {Board} from "./board";
+import {describeResult, describeStreak} from "./daily";
 import {AboutPar} from "./help";
 import {describeCount} from "./describeCount";
-import {addToHistory, type FinishedGame, finishedGame, type Stats} from "./history";
+import type {FinishedGame, Stats} from "./history";
 import {lexicons} from "./lexicons";
-import {
-    canUndo,
-    describeScore,
-    firstBoard,
-    type GameState,
-    giveUp,
-    isSolved,
-    shuffleGame,
-    swap,
-    tapLetter,
-} from "./rules";
-import {loadGame, saveGame} from "./savedGame";
+import {LoadFailed} from "./loadFailed";
+import {canUndo, describeScore, firstBoard, type GameState, giveUp, isSolved, swap, tapLetter} from "./rules";
+import {loadGame, saveSession} from "./savedGame";
 import {savedSize, saveSize} from "./savedSize";
 import {Select} from "./select";
+import {Share} from "./share";
 import {
-    continueGame,
     openSession,
     playedFor,
     type Session,
     sessionStats,
+    shuffleSession,
     startNext,
     statusOf,
     undoSession,
 } from "./session";
 import type {Answer} from "./solver";
 import {fewestSwaps} from "./swaps";
-import {Stopwatch} from "./time";
+import type {Stopwatch} from "./time";
 import {Timer} from "./timer";
 import {useAnswer} from "./useAnswer";
+import {useSession} from "./useSession";
 
 function describeFewest({fewestMoves, isFewest, leastMoves}: Answer): string {
     if (isFewest) {
@@ -42,18 +35,21 @@ function describeFewest({fewestMoves, isFewest, leastMoves}: Answer): string {
     return leastMoves ? `${leastMoves} to ${fewestMoves}` : `${fewestMoves} or fewer`;
 }
 
-const Game: FC<{
+export const Game: FC<{
     session: Session;
     /** Of every game like this one. */
     stats: Stats;
+    /** How many daily puzzles in a row were won, if this is one. */
+    streak?: number;
     /** Has counted the time played since the game last changed. */
     stopwatch: Stopwatch;
     /** Go on to the next state of the game. */
     play: (move: (game: GameState) => GameState) => void;
-    startNew: () => void;
+    /** A daily puzzle has no next one until tomorrow. */
+    startNew: (() => void) | undefined;
     onUndo: (() => void) | undefined;
-}> = ({session, stats, stopwatch, play, startNew, onUndo}) => {
-    const {lexicon, game} = session;
+}> = ({session, stats, streak = 0, stopwatch, play, startNew, onUndo}) => {
+    const {lexicon, game, daily} = session;
     const {solution, words, outcome} = game;
     const {
         wins: [best],
@@ -72,8 +68,8 @@ const Game: FC<{
     }, [solution]);
 
     useEffect(() => {
-        saveGame(lexicon, game);
-    }, [lexicon, game]);
+        saveSession(session);
+    }, [session]);
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
@@ -113,6 +109,7 @@ const Game: FC<{
                 {answer && <span className="solutions">{describeCount(answer)}</span>}
             </div>
             <div className="stats">
+                {daily !== undefined && <span className="streak">{describeStreak(streak)}</span>}
                 {best && <span className="best">Best: {describeScore(best)}</span>}
                 {average && <span className="average">Average: {describeScore(average)}</span>}
                 {numGames > 0 && (
@@ -125,11 +122,22 @@ const Game: FC<{
                 <AboutPar />
             </div>
             <div className="actions">
-                <button onClick={startNew}>New Game</button>
+                {startNew && <button onClick={startNew}>New Game</button>}
+                {daily !== undefined && outcome && (
+                    <Share
+                        text={describeResult(
+                            daily,
+                            outcome,
+                            answer,
+                            streak,
+                            `${location.origin}${import.meta.env.BASE_URL}`,
+                        )}
+                    />
+                )}
                 <button disabled={!onUndo} onClick={onUndo}>
                     Undo
                 </button>
-                <button onClick={() => play(shuffleGame)}>Shuffle</button>
+                <button onClick={() => play(game => shuffleSession(session, game))}>Shuffle</button>
                 <button disabled={outcome !== undefined} onClick={() => play(giveUp)}>
                     Give Up
                 </button>
@@ -144,10 +152,9 @@ export const Games: FC<{
 }> = ({history, setHistory}) => {
     const [lexiconHandle, setLexiconHandle] = useState(() => lexicons.default());
     const [size, setSize] = useState(savedSize);
-    const [session, setSession] = useState<Session | undefined>();
     const [failed, setFailed] = useState(false);
     const [numRetries, setNumRetries] = useState(0);
-    const [stopwatch] = useState(() => new Stopwatch());
+    const {session, setSession, stopwatch, play, undo} = useSession(setHistory);
 
     // The last game can still be played while a newly chosen lexicon loads.
     const loading = session?.lexicon.handle !== lexiconHandle;
@@ -185,48 +192,11 @@ export const Games: FC<{
             // Something else was chosen, so ignore this one if it finishes later.
             isCurrent = false;
         };
-    }, [lexiconHandle, size, numRetries, stopwatch]);
-
-    // Only count the time while the game is shown.
-    useEffect(() => {
-        function onVisibilityChange() {
-            if (document.visibilityState === "visible") {
-                stopwatch.start();
-                return;
-            }
-            if (session) {
-                // Closing the page hides it first, so save the time right now.
-                flushSync(() => setSession(playedFor(session, stopwatch.take())));
-            }
-            stopwatch.stop();
-        }
-        if (document.visibilityState === "visible") {
-            stopwatch.start();
-        }
-        document.addEventListener("visibilitychange", onVisibilityChange);
-        return () => document.removeEventListener("visibilitychange", onVisibilityChange);
-    });
-
-    function play(last: Session, move: (game: GameState) => GameState) {
-        const current = playedFor(last, stopwatch.take());
-        const next = continueGame(current, move(current.game));
-        if (!current.game.outcome) {
-            const finished = finishedGame(next.lexicon.name, next.game, Date.now());
-            if (finished) {
-                setHistory(addToHistory(finished));
-            }
-        }
-        setSession(next);
-    }
+    }, [lexiconHandle, size, numRetries, setSession, stopwatch]);
 
     function undoLast(last: Session) {
-        const current = playedFor(last, stopwatch.take());
-        const undone = undoSession(current);
-        if (!undone) {
-            return;
-        }
-        setSession(undone);
-        if (!canUndo(current.game)) {
+        const undone = undo(last);
+        if (undone && !canUndo(last.game)) {
             // It's the previous game, which can have another lexicon and size.
             const {lexicon, size} = undone;
             setLexiconHandle(lexicons.tryGet(lexicon.name));
@@ -251,17 +221,12 @@ export const Games: FC<{
             )}
             {loading && !failed && <div role="status">Loading...</div>}
             {failed && (
-                <div role="alert">
-                    This lexicon failed to load.{" "}
-                    <button
-                        onClick={() => {
-                            setFailed(false);
-                            setNumRetries(numRetries + 1);
-                        }}
-                    >
-                        Try Again
-                    </button>
-                </div>
+                <LoadFailed
+                    onRetry={() => {
+                        setFailed(false);
+                        setNumRetries(numRetries + 1);
+                    }}
+                />
             )}
             <div className="options">
                 <Select

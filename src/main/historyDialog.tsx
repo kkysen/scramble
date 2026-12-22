@@ -1,4 +1,5 @@
 import {type CSSProperties, type FC, useEffect, useRef, useState} from "react";
+import {describeDay} from "./day";
 import {type FinishedGame, type HistoryOrder, loadHistory, sortHistory} from "./history";
 import {compress, exportGames, importGames} from "./historyFile";
 import {displayLetter} from "./letters";
@@ -44,7 +45,7 @@ const SmallBoard: FC<{label: string; words: readonly string[]; solved: boolean}>
     </figure>
 );
 
-const PastGame: FC<{game: FinishedGame}> = ({game: {endedAt, lexicon, outcome, solution, start, end}}) => {
+const PastGame: FC<{game: FinishedGame}> = ({game: {endedAt, lexicon, outcome, solution, start, end, daily}}) => {
     const won = outcome.result === "won";
     const isSolution = end.join() === solution.join();
     return (
@@ -52,7 +53,7 @@ const PastGame: FC<{game: FinishedGame}> = ({game: {endedAt, lexicon, outcome, s
             <summary>
                 {won ? "Won" : "Gave up"} in {describeScore(outcome)}
                 <small>
-                    Size {solution.length}, {lexicon},{" "}
+                    {daily !== undefined && `Daily puzzle of ${describeDay(daily)}. `}Size {solution.length}, {lexicon},{" "}
                     {new Date(endedAt).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "short"})}
                 </small>
             </summary>

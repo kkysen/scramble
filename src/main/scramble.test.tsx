@@ -1,13 +1,16 @@
 import {closeDom, serveLexicon} from "./testDom";
-import {afterAll, afterEach, beforeEach, expect, mock, spyOn, test} from "bun:test";
+import {afterAll, afterEach, beforeEach, expect, mock, setSystemTime, spyOn, test} from "bun:test";
 import {act, StrictMode} from "react";
 import {createRoot, type Root} from "react-dom/client";
+import {dailyGame} from "./daily";
+import {dayOf} from "./day";
 import {lexicons} from "./lexicons";
 import {addToHistory, type FinishedGame, loadHistory} from "./history";
 import {compress, exportGames, readText} from "./historyFile";
 import {persistIfInstalled} from "./persistence";
 import {startGame} from "./rules";
 import {saveGame} from "./savedGame";
+import {saveMode} from "./savedMode";
 import {Scramble} from "./scramble";
 import {lexiconOf} from "./testLexicon";
 
@@ -118,6 +121,7 @@ beforeEach(() => {
     now = 0;
     spyOn(performance, "now").mockImplementation(() => now);
     localStorage.clear();
+    saveMode("free");
     lexicons.tryUpdateDefault(lexicons.tryGet("American English"));
     // Go on with a game that has just started, so that the board is known.
     const game = {...startGame(["a", "at", "tea"]), words: ["t", "ea", "ata"]};
@@ -130,6 +134,7 @@ beforeEach(() => {
 afterEach(async () => {
     await close();
     mock.restore();
+    setSystemTime();
 });
 
 afterAll(closeDom);
@@ -488,4 +493,88 @@ test("exporting downloads every game", async () => {
     await until(() => name !== "");
     expect(name).toMatch(/^scramble-games-\d{4}-\d\d-\d\d\.json\.gz$/);
     expect(blob && (await readText(blob))).toBe(exportGames(loadHistory()));
+});
+
+/** The app's own lexicon for daily puzzles, as `testDom.ts` serves it. */
+const dailyLexicon = lexiconOf(["a", "at", "tea"], "American English");
+
+function dailyBoard(day: string): string {
+    return dailyGame(dailyLexicon, day).words.join("").toUpperCase();
+}
+
+test("the daily puzzle opens by default, and is gone on with after free play", async () => {
+    localStorage.clear();
+    await open();
+    expect(board()).toBe(dailyBoard(dayOf(new Date())));
+    expect(button("Daily").getAttribute("aria-pressed")).toBe("true");
+    expect(select("Size")).toBeUndefined();
+    expect(() => button("New Game")).toThrow();
+    await swap(0, 1);
+    const swapped = board();
+    now += 5000;
+
+    await click(button("Free Play"));
+    expect(find('[role="timer"]').textContent).toBe("0:00");
+    const free = board();
+    await reopen();
+    // The same day, it opens on the last choice.
+    expect(select("Size")).toBeDefined();
+    expect(board()).toBe(free);
+
+    now += 60_000;
+    await click(button("Daily"));
+    expect(board()).toBe(swapped);
+    expect(status()).toStartWith("1 move");
+    expect(find('[role="timer"]').textContent).toBe("0:05");
+});
+
+/** Swap one letter after another into place, until it's won. */
+async function solve(solution: string) {
+    for (const [i, letter] of [...solution].entries()) {
+        if (board()[i] !== letter && !document.querySelector(".board.won")) {
+            await swap(i, board().indexOf(letter, i));
+        }
+    }
+}
+
+test("winning the daily puzzle each day is a streak, and can be shared", async () => {
+    let copied = "";
+    const clipboard = {writeText: async (text: string) => void (copied = text)};
+    Object.defineProperty(navigator, "clipboard", {value: clipboard, configurable: true});
+    const streak = () => find(".streak").textContent;
+    setSystemTime(new Date(2026, 11, 21, 12));
+    localStorage.clear();
+    await open();
+    expect(streak()).toBe("Streak: 0 days");
+    expect(() => button("Share")).toThrow();
+    await solve("AATTEA");
+    expect(streak()).toBe("Streak: 1 day");
+
+    // It stays on the same puzzle past midnight, until asked for the next.
+    setSystemTime(new Date(2026, 11, 22, 0, 1));
+    await setVisibility("visible");
+    expect(status()).toStartWith("You won");
+    await click(button("Play Today's Puzzle"));
+    expect(board()).toBe(dailyBoard("2026-12-22"));
+    expect(streak()).toBe("Streak: 1 day");
+    await solve("AATTEA");
+    expect(streak()).toBe("Streak: 2 days");
+    await click(button("Share"));
+    expect(find(".shared").textContent).toBe("Copied.");
+    const [title, ...rest] = copied.split("\n");
+    expect(title).toStartWith("Scramble, ");
+    expect(rest[0]).toMatch(/^Won in \d moves? and 0:00 \(min \d\)$/);
+    expect(rest.slice(1)).toEqual(["Streak: 2 days", "http://localhost/scramble/"]);
+
+    await reopen();
+    expect(status()).toStartWith("You won");
+    expect(loadHistory().map(game => game.daily)).toEqual(["2026-12-21", "2026-12-22"]);
+    await click(button("Past games"));
+    expect(find(".history summary").textContent).toContain("Daily puzzle of ");
+
+    setSystemTime(new Date(2026, 11, 23, 9));
+    await reopen();
+    expect(streak()).toBe("Streak: 2 days");
+    await click(button("Give Up"));
+    expect(streak()).toBe("Streak: 0 days");
 });

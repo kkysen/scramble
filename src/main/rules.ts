@@ -58,15 +58,16 @@ export interface GameState {
 }
 
 /** Shuffle all the letters together, and deal them back out into words of the same lengths. */
-function shuffledWords(solution: readonly string[]): string[] {
-    const letters = shuffled([...solution.join("")]);
+function shuffledWords(solution: readonly string[], random?: () => number): string[] {
+    const letters = shuffled([...solution.join("")], random);
     return solution.map(word => letters.splice(0, [...word].length).join(""));
 }
 
-export function startGame(solution: readonly string[]): GameState {
+/** `random` deals the board, instead of `Math.random`. */
+export function startGame(solution: readonly string[], random?: () => number): GameState {
     return {
         solution,
-        words: shuffledWords(solution),
+        words: shuffledWords(solution, random),
         selected: undefined,
         lastSwap: undefined,
         steps: [],
@@ -147,10 +148,10 @@ export function tapLetter(game: GameState, position: Position): GameState {
  * After undoing a shuffle, this gives the same board again,
  * or undoing and shuffling over and over would be a free way to an easy board.
  */
-export function shuffleGame(game: GameState): GameState {
+export function shuffleGame(game: GameState, random?: () => number): GameState {
     return {
         ...game,
-        words: game.undoneShuffles.at(-1) ?? shuffledWords(game.solution),
+        words: game.undoneShuffles.at(-1) ?? shuffledWords(game.solution, random),
         selected: undefined,
         lastSwap: undefined,
         steps: withStep(game, undefined),

@@ -1,12 +1,21 @@
 import {type FC, useState} from "react";
+import {DailyPuzzle} from "./dailyPuzzle";
 import {Games} from "./game";
 import {Help} from "./help";
 import {type FinishedGame, loadHistory} from "./history";
 import {History} from "./historyDialog";
+import {type Mode, savedMode, saveMode} from "./savedMode";
 import {isChristmas} from "./season";
+
+const modes: readonly {readonly mode: Mode; readonly label: string}[] = [
+    {mode: "daily", label: "Daily"},
+    {mode: "free", label: "Free Play"},
+];
 
 export const Scramble: FC = () => {
     const [history, setHistory] = useState<readonly FinishedGame[]>(loadHistory);
+    const [mode, setMode] = useState(savedMode);
+    const Play = mode === "daily" ? DailyPuzzle : Games;
     return (
         <main className={isChristmas(new Date()) ? "christmas" : undefined}>
             <header>
@@ -14,7 +23,21 @@ export const Scramble: FC = () => {
                 <h1>Scramble</h1>
                 <Help />
             </header>
-            <Games history={history} setHistory={setHistory} />
+            <div className="modes" role="group" aria-label="Mode">
+                {modes.map(e => (
+                    <button
+                        key={e.mode}
+                        aria-pressed={mode === e.mode}
+                        onClick={() => {
+                            saveMode(e.mode);
+                            setMode(e.mode);
+                        }}
+                    >
+                        {e.label}
+                    </button>
+                ))}
+            </div>
+            <Play history={history} setHistory={setHistory} />
         </main>
     );
 };

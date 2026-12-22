@@ -1,3 +1,4 @@
+import {dailyGame, dailySize, shuffleDaily} from "./daily";
 import {type FinishedGame, type Stats, statsOf} from "./history";
 import type {Lexicon} from "./lexicon";
 import {
@@ -8,6 +9,7 @@ import {
     countMoves,
     describeScore,
     type GameState,
+    shuffleGame,
     startGame,
     undo,
 } from "./rules";
@@ -17,6 +19,8 @@ export interface Playing {
     /** The size chosen for it, which can be more than the lexicon has words for. */
     readonly size: number;
     readonly game: GameState;
+    /** The day whose daily puzzle it is, if it is one. */
+    readonly daily?: string;
 }
 
 /** The game being played. Like a game, it never changes: each function below returns the next one. */
@@ -46,6 +50,16 @@ export function openSession(lexicon: Lexicon, size: number, saved: GameState | u
         return {lexicon, size, game: checked(lexicon, saved), previous: undefined};
     }
     return {...play(lexicon, size), previous: undefined};
+}
+
+/** Go on with the saved daily puzzle of `day`, or start it. */
+export function openDaily(lexicon: Lexicon, day: string, saved: GameState | undefined): Session {
+    const game = checked(lexicon, saved ?? dailyGame(lexicon, day));
+    return {lexicon, size: dailySize, game, daily: day, previous: undefined};
+}
+
+export function shuffleSession({daily}: Session, game: GameState): GameState {
+    return daily === undefined ? shuffleGame(game) : shuffleDaily(game, daily);
 }
 
 /** Start a new game, keeping the last one to go back to. */
