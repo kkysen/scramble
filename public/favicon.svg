@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <title>Scramble</title>
+    <!-- a solved row -->
+    <g transform="translate(17 1)">
+        <rect width="30" height="30" rx="8" fill="#0b8a2c"/>
+        <path d="M0 22V8a8 8 0 0 1 8-8h14L4 26a8 8 0 0 1-4-4z" fill="#7df09b"/>
+        <rect x="3" y="3" width="24" height="24" rx="5" fill="#13e049"/>
+        <path d="M9 23 15 7l6 16M11.2 17.5h7.6" fill="none" stroke="#f00" stroke-width="3.6"/>
+    </g>
+    <!-- an unsolved row, with one letter selected -->
+    <g transform="translate(1 33)">
+        <rect width="30" height="30" fill="#e3e3e3"/>
+        <path d="M0 30V0h30z" fill="#767676"/>
+        <rect x="3" y="3" width="24" height="24" fill="#ff0"/>
+        <path d="M9.5 7v16M20.5 7v16M9.5 15h11" fill="none" stroke="#000" stroke-width="3.6"/>
+    </g>
+    <g transform="translate(33 33)">
+        <rect width="30" height="30" fill="#767676"/>
+        <path d="M0 30V0h30z" fill="#e3e3e3"/>
+        <rect x="3" y="3" width="24" height="24" fill="#fff"/>
+        <path d="M15 7v16M10 8.5h10M10 21.5h10" fill="none" stroke="#000" stroke-width="3.6"/>
+    </g>
+</svg>

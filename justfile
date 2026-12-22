@@ -12,6 +12,9 @@ pull *args:
 script name *args:
     bun "./scripts/{{name}}.mjs" {{args}}
 
+# Run after editing `public/favicon.svg`.
+renderIcons: (script "renderIcons")
+
 indexLexicons: (script "indexLexicons")
 
 addLexicon name path: (script "addLexicon" name path)
