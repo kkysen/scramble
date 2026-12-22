@@ -11,7 +11,7 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: !!process.env["CI"],
     // Leave most of the machine free, except on CI, which has nothing else to do.
-    workers: process.env["CI"] ? "100%" : 3,
+    workers: process.env["CI"] ? "100%" : 4,
     reporter: "list",
     use: {
         baseURL: url,

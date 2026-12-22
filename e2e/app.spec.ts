@@ -106,11 +106,12 @@ test("a saved lexicon isn't downloaded again", async ({page, site}) => {
     expect(site.requests.filter(path => path.startsWith("lexicons/"))).toEqual(["lexicons/American English.txt"]);
 });
 
-test("a new version is offered, and a tap reloads to it", async ({page, site}) => {
+test("an app left open finds a new version when it's shown again, and a tap reloads to it", async ({page, site}) => {
     await open(page, site);
     await expect(page.getByText("New version available.")).toBeHidden();
     await site.update("New Scramble");
-    await page.reload();
+    // Browsers check when a page opens too, but Chromium only seconds later.
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     // The old version keeps running until the tap.
     await expect(page.getByText("New version available.")).toBeVisible();
     await expect(page).toHaveTitle("Scramble");
@@ -129,11 +130,4 @@ test("a new version is offered, and a tap reloads to it", async ({page, site}) =
     await page.reload();
     await expect(page).toHaveTitle("New Scramble");
     await expect(page.getByLabel("Size")).toBeVisible();
-});
-
-test("an app left open finds a new version when it's shown again", async ({page, site}) => {
-    await open(page, site);
-    await site.update("New Scramble");
-    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await expect(page.getByText("New version available.")).toBeVisible();
 });

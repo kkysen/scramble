@@ -36,20 +36,30 @@ async function startOver(page: Page): Promise<Locator> {
     return unsolvedLetters(page);
 }
 
-async function swapLetters(letters: Locator, i: number, j: number) {
-    await letters.nth(i).click();
-    await letters.nth(j).click();
+/** Swap letters from inside the page, all at once. Real clicks are slower, and have their own tests. */
+async function swapLetters(letters: Locator, ...swaps: readonly (readonly [number, number])[]) {
+    await letters.evaluateAll(async (tiles, swaps) => {
+        for (const i of swaps.flat()) {
+            (tiles[i] as HTMLElement).click();
+            // Let React render it, which happens between real clicks too.
+            await new Promise(resolve => setTimeout(resolve));
+        }
+    }, swaps);
 }
 
 /** Swap an unsolved board from `openUnsolved` into words. */
 async function solve(letters: Locator) {
     const solution = [..."AATTEA"];
+    let current = await letters.allInnerTexts();
+    const swaps: [number, number][] = [];
     for (const [i, letter] of solution.entries()) {
-        const current = await letters.allInnerTexts();
         if (current[i] !== letter) {
-            await swapLetters(letters, i, current.indexOf(letter, i));
+            const j = current.indexOf(letter, i);
+            swaps.push([i, j]);
+            current = swapped(current, i, j);
         }
     }
+    await swapLetters(letters, ...swaps);
     await expect(letters).toHaveText(solution);
 }
 
@@ -199,7 +209,7 @@ test("swapping the letters into words wins", async ({page}) => {
 test("shuffles undo one by one, from the button and the keyboard, and give their moves back", async ({page}) => {
     const letters = await openUnsolved(page);
     // Swapping the two in the second row can't solve it, since the first is still T.
-    await swapLetters(letters, 1, 2);
+    await swapLetters(letters, [1, 2]);
     const boards = [await letters.allInnerTexts()];
     boards.push(await shuffle(page), await shuffle(page));
     for (const [i, undo] of [
@@ -216,7 +226,7 @@ test("shuffles undo one by one, from the button and the keyboard, and give their
 test("a swap can't be undone mid-game", async ({page}) => {
     const letters = await openUnsolved(page);
     const before = await letters.allInnerTexts();
-    await swapLetters(letters, 1, 2);
+    await swapLetters(letters, [1, 2]);
     await expect(page.getByRole("button", {name: "Undo"})).toBeDisabled();
     await page.keyboard.press("ControlOrMeta+z");
     await expect(letters).toHaveText(swapped(before, 1, 2));
@@ -224,7 +234,7 @@ test("a swap can't be undone mid-game", async ({page}) => {
 
 test("undo goes back to the game before New Game, after undoing its shuffles", async ({page}) => {
     const letters = await openUnsolved(page);
-    await swapLetters(letters, 1, 2);
+    await swapLetters(letters, [1, 2]);
     const before = await letters.allInnerTexts();
     await page.getByRole("button", {name: "New Game"}).click();
     const first = await letters.allInnerTexts();
@@ -240,7 +250,7 @@ test("undo goes back to the game before New Game, after undoing its shuffles", a
 
 test("undo goes back to the game of the previous size", async ({page}) => {
     const letters = await openUnsolved(page);
-    await swapLetters(letters, 1, 2);
+    await swapLetters(letters, [1, 2]);
     const before = await letters.allInnerTexts();
     await page.getByLabel("Size").selectOption("2");
     await expect(letters).toHaveCount(3);
@@ -256,7 +266,7 @@ test("undo goes back to the game of the previous size", async ({page}) => {
 test("undo goes back to the game of the previous lexicon", async ({page}) => {
     await mockLexicon(page, "British English", ["i", "in", "tin"]);
     const letters = await openUnsolved(page);
-    await swapLetters(letters, 1, 2);
+    await swapLetters(letters, [1, 2]);
     const before = await letters.allInnerTexts();
     const lexicon = page.getByLabel("Lexicon");
     await lexicon.selectOption("British English");
@@ -275,7 +285,7 @@ test("undo goes back to the game of the previous lexicon", async ({page}) => {
 
 test("after giving up, everything can be undone, but the score stays", async ({page}) => {
     const letters = await openUnsolved(page);
-    await swapLetters(letters, 1, 2);
+    await swapLetters(letters, [1, 2]);
     const before = await letters.allInnerTexts();
     await page.getByRole("button", {name: "Give Up"}).click();
     const status = page.getByRole("status");
@@ -307,7 +317,7 @@ test("after winning, swaps can be undone, but the score stays", async ({page}) =
 
 test("a game goes on after a reload, and its shuffles can still be undone", async ({page}) => {
     const letters = await openUnsolved(page);
-    await swapLetters(letters, 1, 2);
+    await swapLetters(letters, [1, 2]);
     const before = await letters.allInnerTexts();
     const after = await shuffle(page);
     await page.reload();
@@ -337,7 +347,7 @@ test("a finished game is resumed, and can still be undone", async ({page}) => {
 test("past games are kept with their boards", async ({page}) => {
     const letters = await openUnsolved(page);
     const start = await letters.allInnerTexts();
-    await swapLetters(letters, 1, 2);
+    await swapLetters(letters, [1, 2]);
     const end = await letters.allInnerTexts();
     await page.getByRole("button", {name: "Give Up"}).click();
     // What happens after the end isn't another game.
