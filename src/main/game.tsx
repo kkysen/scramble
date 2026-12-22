@@ -1,7 +1,8 @@
 import {type FC, useEffect, useState} from "react";
-import {Board, type SolutionProps} from "./board";
+import {Board} from "./board";
 import type {Lexicon} from "./lexicon";
 import {type LexiconHandle, lexicons} from "./lexicons";
+import {type GameState, isSolved, showSolution, shuffleGame, startGame, tapLetter} from "./rules";
 import {Select} from "./select";
 
 interface GameOptions {
@@ -9,36 +10,35 @@ interface GameOptions {
     size: number;
 }
 
-const GameSolution: FC<SolutionProps> = ({solved, showingSolution, showSolution, numMoves, shuffle}) => {
+const Game: FC<{
+    lexicon: Lexicon;
+    game: GameState;
+    setGame: (game: GameState) => void;
+}> = ({lexicon, game, setGame}) => {
+    const {solution, numMoves, showingSolution} = game;
+    const isWord = (word: string) => lexicon.checkWord(word);
+
+    useEffect(() => {
+        console.log(solution.join("\n"));
+    }, [solution]);
+
     return (
-        <>
+        <div>
+            <Board game={game} isWord={isWord} onTap={position => setGame(tapLetter(game, position))} />
             <div>
                 {showingSolution ? "Gave Up In " : ""}
                 {numMoves} Moves
             </div>
             <div>
-                {solved ? (
-                    showingSolution ? (
-                        "Done!"
-                    ) : (
-                        "You Won!"
-                    )
-                ) : (
-                    <button onClick={showSolution}>Show Solution</button>
+                {showingSolution && "Done!"}
+                {!showingSolution && isSolved(game, isWord) && "You Won!"}
+                {!showingSolution && !isSolved(game, isWord) && (
+                    <button onClick={() => setGame(showSolution(game))}>Show Solution</button>
                 )}
             </div>
             <div>
-                <button onClick={shuffle}>Shuffle</button>
+                <button onClick={() => setGame(shuffleGame(game))}>Shuffle</button>
             </div>
-        </>
-    );
-};
-
-export const Game: FC<GameOptions> = ({lexicon, size}) => {
-    const words = lexicon.randomShuffledWords(size);
-    return (
-        <div>
-            <Board words={words} wordChecker={lexicon.wordChecker()} Solution={GameSolution} />
         </div>
     );
 };
@@ -158,10 +158,17 @@ const NewGameChooser: FC<{
 
 export const Games: FC = () => {
     const [options, setOptions] = useState<GameOptions | undefined>();
+    const [game, setGame] = useState<GameState | undefined>();
     return (
         <div>
-            {options && <Game lexicon={options.lexicon} size={options.size} />}
-            <NewGameChooser options={options} setOptions={setOptions} />
+            {options && game && <Game lexicon={options.lexicon} game={game} setGame={setGame} />}
+            <NewGameChooser
+                options={options}
+                setOptions={options => {
+                    setOptions(options);
+                    setGame(startGame(options.lexicon.randomWords(options.size)));
+                }}
+            />
         </div>
     );
 };

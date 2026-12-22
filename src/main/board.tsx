@@ -1,6 +1,6 @@
-import {type FC, useCallback, useEffect, useState} from "react";
-import {displayLetter, swapLetters} from "./letters";
-import type {ShuffledWords, WordChecker} from "./lexicon";
+import type {FC} from "react";
+import {displayLetter, type Position} from "./letters";
+import type {GameState} from "./rules";
 
 const Letter: FC<{
     letter: string;
@@ -49,7 +49,7 @@ const Letter: FC<{
 const Word: FC<{
     word: string;
     isWord: boolean;
-    selectedIndex: number;
+    selectedIndex: number | undefined;
     setSelectedIndex: (index: number) => void;
     boardSize: number;
 }> = ({word, isWord, selectedIndex, setSelectedIndex, boardSize}) => {
@@ -77,88 +77,23 @@ const Word: FC<{
     );
 };
 
-export interface SolutionProps {
-    solved: boolean;
-    showingSolution: boolean;
-    showSolution: () => void;
-    numMoves: number;
-    shuffle: () => void;
-}
-
 export const Board: FC<{
-    words: ShuffledWords;
-    wordChecker: WordChecker;
-    Solution: FC<SolutionProps>;
-}> = ({words: shuffleWords, wordChecker: check, Solution}) => {
-    const {solution, shuffled} = shuffleWords;
-
-    const initState = useCallback(
-        (isFirst: boolean) => {
-            return {isFirst, x: -1, y: -1, words: shuffled, solved: check.words(shuffled), numMoves: 0};
-        },
-        // `shuffled` changes on every shuffle, and depending on it would then reset `numMoves`.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [check],
-    );
-
-    const [{isFirst, x, y, words, solved, numMoves}, setState] = useState(initState(true));
-    const showingSolution = words === solution;
-
-    function setWords(args: {words: readonly string[]; move: boolean; solved?: boolean}) {
-        setState({
-            isFirst: false,
-            x: -1,
-            y: -1,
-            words: args.words,
-            solved: args.solved ?? check.words(args.words),
-            numMoves: numMoves + (args.move ? 1 : 0),
-        });
-    }
-
-    useEffect(() => {
-        if (!isFirst) {
-            console.log(solution.join("\n"));
-        }
-    }, [isFirst, solution]);
-
-    useEffect(() => {
-        setState(initState(false));
-    }, [initState]);
-
-    function setIJ(i: number, j: number) {
-        if (y === -1 || x === -1) {
-            // no letters clicked on yet
-            setState({isFirst: false, x: i, y: j, words, solved, numMoves});
-        } else if (x === i && y === j) {
-            // clicked on same letter twice
-            setWords({words, move: false, solved});
-        } else {
-            // one letter clicked on, so swap them now
-            setWords({words: swapLetters(words, {row: x, column: y}, {row: i, column: j}), move: true});
-        }
-    }
-
+    game: GameState;
+    isWord: (word: string) => boolean;
+    onTap: (position: Position) => void;
+}> = ({game: {words, selected}, isWord, onTap}) => {
     return (
-        <>
-            <div>
-                {words.map((word, i) => (
-                    <Word
-                        key={i}
-                        word={word}
-                        isWord={check.word(word)}
-                        selectedIndex={i === x ? y : -1}
-                        setSelectedIndex={j => setIJ(i, j)}
-                        boardSize={words.length}
-                    />
-                ))}
-            </div>
-            <Solution
-                solved={solved}
-                showingSolution={showingSolution}
-                showSolution={() => setWords({words: solution, move: false, solved: true})}
-                numMoves={numMoves}
-                shuffle={() => setWords({words: shuffleWords.shuffle(), move: false})}
-            />
-        </>
+        <div>
+            {words.map((word, row) => (
+                <Word
+                    key={row}
+                    word={word}
+                    isWord={isWord(word)}
+                    selectedIndex={selected?.row === row ? selected.column : undefined}
+                    setSelectedIndex={column => onTap({row, column})}
+                    boardSize={words.length}
+                />
+            ))}
+        </div>
     );
 };

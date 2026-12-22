@@ -51,8 +51,6 @@ All the current lexicons stay for now, with English the first to improve.
 
 ## 6. Code
 
-- [ ] Move the rest of the game's rules out of the React components, into plain TypeScript.
-      This keeps them easy to test, and React easy to replace.
 - [ ] Run the browser tests in Firefox and WebKit too, not only Chromium.
 
 ## Decided

@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {Lexicon, type LexiconMetadata, LexiconMetadataImpl, ShuffledWords} from "./lexicon";
+import {Lexicon, type LexiconMetadata, LexiconMetadataImpl} from "./lexicon";
 import type {LexiconHandle} from "./lexicons";
 
 class TestHandle extends LexiconMetadataImpl<LexiconMetadata> implements LexiconHandle {
@@ -17,11 +17,10 @@ function lexiconOf(words: readonly string[]): Lexicon {
 }
 
 test("words are checked in lowercase", () => {
-    const check = lexiconOf(["I", "at", "", "tea"]).wordChecker();
-    expect(check.word("i")).toBeTrue();
-    expect(check.word("")).toBeFalse();
-    expect(check.words(["i", "at", "tea"])).toBeTrue();
-    expect(check.words(["i", "ta", "tea"])).toBeFalse();
+    const lexicon = lexiconOf(["I", "at", "", "tea"]);
+    expect(lexicon.checkWord("i")).toBeTrue();
+    expect(lexicon.checkWord("ta")).toBeFalse();
+    expect(lexicon.checkWord("")).toBeFalse();
 });
 
 test("the sizes stop at the first missing word length", () => {
@@ -30,17 +29,6 @@ test("the sizes stop at the first missing word length", () => {
     expect(lexicon.consecutiveLengths()).toEqual([1, 2, 3]);
 });
 
-test("a board is a staircase with the same letters as its solution", () => {
-    const lexicon = lexiconOf(["a", "at", "tea", "team"]);
-    const {solution, shuffled} = lexicon.randomShuffledWords(4);
-    expect(solution).toEqual(["a", "at", "tea", "team"]);
-    expect(shuffled.map(word => word.length)).toEqual([1, 2, 3, 4]);
-    expect([...shuffled.join("")].sort()).toEqual([...solution.join("")].sort());
-});
-
-test("shuffling again keeps the solution", () => {
-    const words = new ShuffledWords(["a", "at", "tea"]);
-    const again = words.shuffle();
-    expect(words.shuffled).toBe(again);
-    expect(words.solution).toEqual(["a", "at", "tea"]);
+test("a solution has one word of each length", () => {
+    expect(lexiconOf(["a", "at", "tea", "team"]).randomWords(4)).toEqual(["a", "at", "tea", "team"]);
 });

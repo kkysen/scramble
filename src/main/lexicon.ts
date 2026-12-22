@@ -1,7 +1,6 @@
 import {fileSize} from "./fileSize";
 import type {LexiconHandle} from "./lexicons";
 import {range} from "./range";
-import {shuffledString} from "./shuffle";
 
 export interface LexiconSize {
     readonly numWords: number;
@@ -100,17 +99,6 @@ export class Lexicon<Metadata extends LexiconMetadata = LexiconMetadata> extends
         return this.words.has(word);
     }
 
-    checkWords(words: readonly string[]): boolean {
-        return words.every(word => this.checkWord(word));
-    }
-
-    wordChecker(): WordChecker {
-        return {
-            word: word => this.checkWord(word),
-            words: words => this.checkWords(words),
-        };
-    }
-
     randomWord(length: number): string {
         const words = this.wordsByLength(length);
         const word = words[(Math.random() * words.length) | 0];
@@ -123,44 +111,4 @@ export class Lexicon<Metadata extends LexiconMetadata = LexiconMetadata> extends
     randomWords(size: number): string[] {
         return range({stop: size}).map(i => this.randomWord(i + 1));
     }
-
-    randomShuffledWords(size: number): ShuffledWords {
-        return new ShuffledWords(this.randomWords(size));
-    }
-}
-
-export class ShuffledWords {
-    private _shuffled: readonly string[];
-
-    constructor(readonly solution: readonly string[]) {
-        this._shuffled = this.shuffle();
-    }
-
-    get shuffled(): readonly string[] {
-        return this._shuffled;
-    }
-
-    private doShuffle(): readonly string[] {
-        const solution = this.solution;
-        const letters = shuffledString(solution.join(""));
-        const words: string[] = [];
-        let start = 0;
-        for (let i = 1; i <= solution.length; i++) {
-            const end = start + i;
-            words.push(letters.slice(start, end));
-            start = end;
-        }
-        return words;
-    }
-
-    shuffle(): readonly string[] {
-        this._shuffled = this.doShuffle();
-        return this._shuffled;
-    }
-}
-
-export interface WordChecker {
-    word(word: string): boolean;
-
-    words(words: readonly string[]): boolean;
 }

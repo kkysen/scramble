@@ -13,9 +13,3 @@ export function shuffled<T>(a: readonly T[]): T[] {
     shuffle(b);
     return b;
 }
-
-export function shuffledString(s: string): string {
-    const a = [...s];
-    shuffle(a);
-    return a.join("");
-}
