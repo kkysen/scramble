@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {finishedGame, parseFinishedGame} from "./history";
+import {type FinishedGame, finishedGame, parseFinishedGame, winningScores} from "./history";
 import {checkWin, giveUp, shuffleGame, startGame, swap} from "./rules";
 
 const started = startGame(["a", "at", "tea"]);
@@ -25,6 +25,21 @@ test("giving up keeps the board that was given up on", () => {
 test("unfinished games, and ones that started solved, aren't kept", () => {
     expect(finishedGame("English", played, 5)).toBeUndefined();
     expect(finishedGame("English", checkWin(started, isWord), 5)).toBeUndefined();
+});
+
+test("scores are only of wins with the same lexicon and size, best first", () => {
+    const win = (numMoves: number, lexicon = "English", solution = started.solution): FinishedGame => ({
+        endedAt: 5,
+        lexicon,
+        outcome: {result: "won", numMoves},
+        solution,
+        start: solution,
+        end: solution,
+    });
+    const gaveUp: FinishedGame = {...win(1), outcome: {result: "gaveUp", numMoves: 1}};
+    const history = [win(12), win(9), gaveUp, win(2, "French"), win(3, "English", ["a", "at"])];
+    expect(winningScores(history, "English", 3)).toEqual([9, 12]);
+    expect(winningScores(history, "English", 4)).toEqual([]);
 });
 
 test("only valid finished games are read back", () => {

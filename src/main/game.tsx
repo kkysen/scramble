@@ -1,6 +1,6 @@
 import {type FC, useEffect, useState} from "react";
 import {Board} from "./board";
-import {addToHistory, finishedGame} from "./history";
+import {addToHistory, finishedGame, loadHistory, winningScores} from "./history";
 import type {Lexicon} from "./lexicon";
 import {lexicons} from "./lexicons";
 import {
@@ -63,14 +63,19 @@ function startAfter({lexicon, size, game}: Playing, next: Playing): Session {
     return {...next, previous};
 }
 
-function statusOf({numMoves, outcome}: GameState): string {
+/** `scores` are those of every win like this one, itself included, best first. */
+function statusOf({numMoves, outcome}: GameState, scores: readonly number[]): string {
     const score = outcome?.numMoves ?? numMoves;
     const moves = countMoves(score);
     switch (outcome?.result) {
         case "gaveUp":
             return `Gave up in ${moves}`;
-        case "won":
-            return `You won in ${moves}!`;
+        case "won": {
+            // The first win has nothing to beat, and a tie doesn't beat it.
+            const [best, second] = scores;
+            const isNewBest = second !== undefined && score === best && score < second;
+            return `You won in ${moves}!${isNewBest ? " New best!" : ""}`;
+        }
         case undefined:
             return score === 0 ? "Swap letters until every row is a word." : moves;
     }
@@ -78,12 +83,14 @@ function statusOf({numMoves, outcome}: GameState): string {
 
 const Game: FC<
     Pick<Playing, "lexicon" | "game"> & {
+        /** The scores of every win with this lexicon and size, best first. */
+        scores: readonly number[];
         setGame: (game: GameState) => void;
         startNew: () => void;
         /** Go back to the previous game, if there is one. */
         restore: (() => void) | undefined;
     }
-> = ({lexicon, game, setGame, startNew, restore}) => {
+> = ({lexicon, game, scores, setGame, startNew, restore}) => {
     const {solution, words, outcome} = game;
     const isWord = (word: string) => lexicon.checkWord(word);
     const solved = isSolved(game, isWord);
@@ -119,7 +126,7 @@ const Game: FC<
                 onSwap={(a, b) => setGame(swap(game, a, b))}
             />
             <div className="status" role="status">
-                {statusOf(game)}
+                {statusOf(game, scores)}
                 {!solved && (
                     <span className="visually-hidden">
                         {" "}
@@ -127,6 +134,7 @@ const Game: FC<
                     </span>
                 )}
             </div>
+            <div className="best">{scores[0] !== undefined && `Best: ${countMoves(scores[0])}`}</div>
             <div className="actions">
                 <button onClick={startNew}>New Game</button>
                 <button disabled={!onUndo} onClick={onUndo}>
@@ -145,6 +153,7 @@ export const Games: FC = () => {
     const [lexiconHandle, setLexiconHandle] = useState(() => lexicons.default());
     const [size, setSize] = useState(savedSize);
     const [session, setSession] = useState<Session | undefined>();
+    const [history, setHistory] = useState(loadHistory);
     const [failed, setFailed] = useState(false);
     const [numRetries, setNumRetries] = useState(0);
 
@@ -188,7 +197,7 @@ export const Games: FC = () => {
         if (!current.game.outcome) {
             const finished = finishedGame(current.lexicon.name, game, Date.now());
             if (finished) {
-                addToHistory(finished);
+                setHistory(addToHistory(finished));
             }
         }
         // The first swap drops the previous game, but shuffles don't.
@@ -215,6 +224,7 @@ export const Games: FC = () => {
                 <Game
                     lexicon={session.lexicon}
                     game={session.game}
+                    scores={winningScores(history, session.lexicon.name, session.game.words.length)}
                     setGame={game => setGame(session, game)}
                     startNew={() => setSession(startAfter(session, play(session.lexicon, size)))}
                     restore={previous && (() => restore(previous))}

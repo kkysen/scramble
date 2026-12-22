@@ -127,7 +127,7 @@ dialog li + li {
 
 .board {
     /* As large as fits the width, and leaves room for everything else in the height. */
-    --letter: min(4.5rem, (min(100vw, 40rem) - 1.5rem) / var(--size), max(1.75rem, (100dvh - 17rem) / var(--size)));
+    --letter: min(4.5rem, (min(100vw, 40rem) - 1.5rem) / var(--size), max(1.75rem, (100dvh - 18.5rem) / var(--size)));
 }
 
 .history {
@@ -254,6 +254,13 @@ dialog li + li {
 .status {
     min-height: 1.5rem;
     font-size: 1.125rem;
+}
+
+.best {
+    min-height: 1.25rem;
+    margin-top: -0.5rem;
+    color: var(--muted);
+    font-size: 0.875rem;
 }
 
 .actions {

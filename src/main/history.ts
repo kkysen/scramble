@@ -74,6 +74,14 @@ export function loadHistory(): FinishedGame[] {
     return parseHistory(loadRaw());
 }
 
+/** The scores of every win with a lexicon and size, best first. */
+export function winningScores(history: readonly FinishedGame[], lexicon: string, size: number): number[] {
+    return history
+        .filter(game => game.outcome.result === "won" && game.lexicon === lexicon && game.solution.length === size)
+        .map(game => game.outcome.numMoves)
+        .sort((a, b) => a - b);
+}
+
 /** Save another finished game, and return all of them. */
 export function addToHistory(game: FinishedGame): FinishedGame[] {
     // Load it again, since another tab can have added to it.

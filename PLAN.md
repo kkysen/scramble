@@ -6,7 +6,7 @@ Items marked "undecided" are proposals that still need a decision.
 ## 1. Gameplay
 
 - [ ] Hints.
-- [ ] A timer and best scores.
+- [ ] A timer.
 - [ ] Par: a target number of swaps to compare the move count to.
 - [ ] Undecided: use two word lists, a small one to pick the hidden words from,
       and a larger one to accept answers from.
@@ -31,6 +31,7 @@ All the current lexicons stay for now, with English the first to improve.
 
 ## Decided
 
+- The best score is the fewest moves of any win, for each lexicon and size.
 - Every game won or given up on is kept with its boards, in the browser only.
 - `scramble.js` stays as the old version, and nothing here changes it.
 - React stays.

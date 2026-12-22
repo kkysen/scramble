@@ -348,6 +348,41 @@ test("past games are kept with their boards", async ({page}) => {
     await expect(dialog).toBeHidden();
 });
 
+test("a win that beats the best score says so, and the best stays after a reload", async ({page}) => {
+    await openUnsolved(page);
+    await page.evaluate(() => {
+        const board = ["a", "at", "tea"];
+        const game = {
+            endedAt: 0,
+            lexicon: "American English",
+            outcome: {result: "won", numMoves: 99},
+            solution: board,
+            start: board,
+            end: board,
+        };
+        localStorage.setItem("scramble.history.saved", JSON.stringify([game]));
+    });
+    const letters = await openUnsolved(page);
+    const best = page.locator(".best");
+    await expect(best).toHaveText("Best: 99 moves");
+    await solve(letters);
+    const status = page.getByRole("status");
+    await expect(status).toContainText("New best!");
+    const [, moves = ""] = /in (\d+ moves?)!/.exec(await status.innerText()) ?? [];
+    await expect(best).toHaveText(`Best: ${moves}`);
+    await page.reload();
+    await expect(best).toHaveText(`Best: ${moves}`);
+});
+
+test("the first win is the best score, and giving up isn't one", async ({page}) => {
+    await openUnsolved(page);
+    await page.getByRole("button", {name: "Give Up"}).click();
+    await expect(page.locator(".best")).toBeEmpty();
+    await solve(await openUnsolved(page));
+    await expect(page.locator(".best")).toContainText("Best: ");
+    await expect(page.getByRole("status")).not.toContainText("New best!");
+});
+
 test("the instructions open and close", async ({page}) => {
     await page.goto("");
     const dialog = page.getByRole("dialog", {name: "How to Play"});
