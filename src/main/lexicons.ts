@@ -119,7 +119,8 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
         if (!this.isName(name)) {
             throw this.nameError(name);
         }
-        return this.handles[name];
+        const key: keyof Index = name;
+        return this.handles[key];
     }
     
     default(): LexiconHandle<Index[keyof Index]> {

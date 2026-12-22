@@ -43,7 +43,7 @@ interface StartGameOptions {
 }
 
 const NewGameChooser: FC<{
-    options?: GameOptions,
+    options: GameOptions | undefined,
     setOptions: (options: GameOptions) => void,
 }> = ({options, setOptions}) => {
     const starting = ((): StartGameOptions => {

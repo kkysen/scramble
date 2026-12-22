@@ -119,11 +119,12 @@ export class Lexicon<Metadata extends LexiconMetadata = LexiconMetadata> extends
     }
     
     randomWord(length: number): string {
-        if (!this.hasLength(length)) {
+        const words = this.wordsByLength(length);
+        const word = words[(Math.random() * words.length) | 0];
+        if (word === undefined) {
             throw new Error(`${this} has no words of length ${length}`);
         }
-        const words = this.wordsByLength(length);
-        return words[(Math.random() * words.length) | 0];
+        return word;
     }
     
     randomWords(size: number): string[] {

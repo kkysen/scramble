@@ -17,9 +17,10 @@ function queryIsoLangCodes(): readonly GenericIsoLangCode[] {
             .map(e => typeof e === "string" ? e : e instanceof HTMLElement ? e.innerText : null)
             .filter((e: string | null): e is string => e !== null),
         )
-        .map(([value, id, name]) => ({value, id, name}))
-        .filter(e => e.value.match(/0x([0-9a-f]{4})/))
-        .map(({value, id, name}) => ({code: parseInt(value), id, name}));
+        .flatMap(([value, id, name]) =>
+            value?.match(/0x([0-9a-f]{4})/) && id !== undefined && name !== undefined
+                ? [{code: parseInt(value), id, name}]
+                : []);
 }
 
 function isoLangCodesByKey<K extends keyof GenericIsoLangCode>(codes: readonly GenericIsoLangCode[],

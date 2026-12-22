@@ -122,9 +122,15 @@ export const Board: FC<{
         } else {
             // one letter clicked on, so swap them now
             const splitWords = words.map(word => [...word]);
-            const temp = splitWords[i][j];
-            splitWords[i][j] = splitWords[x][y];
-            splitWords[x][y] = temp;
+            const row = splitWords[i];
+            const selectedRow = splitWords[x];
+            if (!row || !selectedRow) {
+                throw new Error(`impossible`);
+            }
+            // A letter can be missing: `ß` is shown as two letters, `SS`.
+            const temp = row[j] ?? "";
+            row[j] = selectedRow[y] ?? "";
+            selectedRow[y] = temp;
             setWords({words: splitWords.map(word => word.join("")), move: true});
         }
     }
