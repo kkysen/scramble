@@ -20,13 +20,16 @@ bun install
 | `bun run dev`       | Serve the app locally, and reload it on every edit |
 | `bun run build`     | Build the app for production into `dist/`          |
 | `bun run preview`   | Serve the production build in `dist/`              |
-| `bun test`          | Run the unit tests                                 |
-| `bun run test:e2e`  | Build the app, and run the browser tests on it     |
+| `bun test`          | Test the game and its interface, without a browser |
+| `bun run test:e2e`  | Build the app, and test it in Chromium             |
 | `bun check --build` | Type check, including the service worker           |
 | `bun lint`          | Lint                                               |
 | `bun fmt`           | Format                                             |
 
-`bun run test:e2e` only tests Chromium, to be quick.
+`bun test` is enough for most changes.
+`bun run test:e2e` tests only what needs a real browser: dragging, layout, reloads, and the service worker.
+Run it once, at the end of a change that touches any of those.
+It uses only one Chromium, to keep laptops cool.
 `bun run test:e2e:all` tests Firefox and WebKit too, like CI does on every push.
 Before the first `bun run test:e2e`, install its browsers with `bunx playwright install chromium firefox webkit`.
 

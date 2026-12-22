@@ -1,0 +1,53 @@
+// A simulated page for the tests of the interface, which takes far less CPU than a browser.
+// It has no layout, CSS, or service worker, so the tests of those are in `e2e/`.
+// Import this before React and the app, since they look for the page as soon as they're imported.
+import {GlobalRegistrator} from "@happy-dom/global-registrator";
+
+// The simulated page replaces it with one that checks origins and connects for real.
+const RealResponse = Response;
+
+GlobalRegistrator.register({
+    url: "http://localhost/scramble/",
+    // It can't animate.
+    settings: {device: {prefersReducedMotion: "reduce"}},
+});
+
+process.env["BASE_URL"] = "/scramble/";
+
+/** What the server answers for a lexicon: its words, an HTTP error, or either of them later. */
+type Answer = readonly string[] | number | Promise<readonly string[]>;
+
+const answers = new Map<string, Answer>();
+
+/** Set what downloading the lexicon `name` gives. The app keeps a lexicon it has downloaded, even in later tests. */
+export function serveLexicon(name: string, answer: Answer) {
+    answers.set(name, answer);
+}
+
+serveLexicon("American English", ["a", "at", "tea"]);
+
+async function fakeFetch(url: string): Promise<Response> {
+    const name = /\/lexicons\/(.*)\.txt/.exec(decodeURIComponent(url))?.[1] ?? "";
+    const answer = await answers.get(name);
+    if (answer === undefined) {
+        throw new Error(`the test doesn't serve ${url}`);
+    }
+    return typeof answer === "number" ? new RealResponse("", {status: answer}) : new RealResponse(answer.join("\n"));
+}
+
+const noCache = {
+    match: async () => undefined,
+    keys: async () => [],
+    put: async () => {},
+};
+
+Object.assign(globalThis, {
+    IS_REACT_ACT_ENVIRONMENT: true,
+    fetch: fakeFetch,
+    caches: {open: async () => noCache},
+});
+
+/** Take the simulated page away again, since `bun test` runs every file in the same process. */
+export async function closeDom() {
+    await GlobalRegistrator.unregister();
+}

@@ -1,0 +1,337 @@
+import {closeDom, serveLexicon} from "./testDom";
+import {afterAll, afterEach, beforeEach, expect, mock, spyOn, test} from "bun:test";
+import {act, StrictMode} from "react";
+import {createRoot, type Root} from "react-dom/client";
+import {lexicons} from "./lexicons";
+import {persistIfInstalled} from "./persistence";
+import {startGame} from "./rules";
+import {saveGame} from "./savedGame";
+import {Scramble} from "./scramble";
+import {lexiconOf} from "./testLexicon";
+
+let root: Root | undefined;
+
+/** Open the app with what is saved. */
+async function open() {
+    // Deal the same new boards every time.
+    let state = 1;
+    spyOn(Math, "random").mockImplementation(() => {
+        state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+        return state / 0x80000000;
+    });
+    const container = document.createElement("div");
+    document.body.replaceChildren(container);
+    const newRoot = createRoot(container);
+    root = newRoot;
+    await act(async () =>
+        newRoot.render(
+            <StrictMode>
+                <Scramble />
+            </StrictMode>,
+        ),
+    );
+}
+
+async function close() {
+    await act(async () => root?.unmount());
+    root = undefined;
+}
+
+/** Open the app again. The browser tests reload for real, which this can't. */
+async function reopen() {
+    await close();
+    await open();
+}
+
+function find<E extends Element = HTMLElement>(selector: string): E {
+    const element = document.querySelector<E>(selector);
+    if (!element) {
+        throw new Error(`there is no ${selector}`);
+    }
+    return element;
+}
+
+function tiles(): HTMLElement[] {
+    return [...document.querySelectorAll<HTMLElement>(".board .letter")];
+}
+
+function textOf(elements: Iterable<Element>): string {
+    return [...elements].map(element => element.textContent).join("");
+}
+
+function board(): string {
+    return textOf(tiles());
+}
+
+function status(): string {
+    return find(".status").textContent ?? "";
+}
+
+function button(name: string): HTMLButtonElement {
+    const found = [...document.querySelectorAll("button")].find(
+        e => (e.getAttribute("aria-label") ?? e.textContent) === name,
+    );
+    if (!found) {
+        throw new Error(`there is no button ${name}`);
+    }
+    return found;
+}
+
+async function click(element: HTMLElement | undefined) {
+    await act(async () => element?.click());
+}
+
+async function swap(i: number, j: number) {
+    await click(tiles()[i]);
+    await click(tiles()[j]);
+}
+
+async function press(key: string, options: KeyboardEventInit = {}) {
+    const target = document.activeElement ?? document.body;
+    await act(async () => {
+        target.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true, ...options}));
+    });
+}
+
+function select(label: string): HTMLSelectElement | undefined {
+    const found = [...document.querySelectorAll("label")].find(e => e.firstChild?.textContent === label);
+    return found?.querySelector("select") ?? undefined;
+}
+
+async function choose(label: string, value: string) {
+    const element = select(label);
+    if (!element) {
+        throw new Error(`there is no choice of ${label}`);
+    }
+    await act(async () => {
+        element.value = value;
+        element.dispatchEvent(new Event("change", {bubbles: true}));
+    });
+}
+
+beforeEach(() => {
+    localStorage.clear();
+    lexicons.tryUpdateDefault(lexicons.tryGet("American English"));
+    // Go on with a game that has just started, so that the board is known.
+    const game = {...startGame(["a", "at", "tea"]), words: ["t", "ea", "ata"]};
+    saveGame(lexiconOf(["a", "at", "tea"], "American English"), game);
+    // The app logs the solution, and the failures that these tests cause.
+    spyOn(console, "log").mockImplementation(() => {});
+    spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(async () => {
+    await close();
+    mock.restore();
+});
+
+afterAll(closeDom);
+
+test("tapping two letters swaps them and counts a move", async () => {
+    await open();
+    expect(board()).toBe("TEAATA");
+    await click(tiles()[0]);
+    expect(tiles()[0]?.getAttribute("aria-pressed")).toBe("true");
+    await click(tiles()[5]);
+    expect(board()).toBe("AEAATT");
+    expect(status()).toStartWith("1 move");
+});
+
+test("the arrow keys move between letters, and Escape deselects", async () => {
+    await open();
+    tiles()[0]?.focus();
+    await press("ArrowDown");
+    await press("ArrowDown");
+    await press("End");
+    const last = tiles()[5];
+    expect(document.activeElement === last).toBeTrue();
+    expect(last?.tabIndex).toBe(0);
+    await click(last);
+    expect(last?.getAttribute("aria-pressed")).toBe("true");
+    await press("Escape");
+    expect(last?.getAttribute("aria-pressed")).toBe("false");
+});
+
+test("shuffles undo from the button and the keyboard, but swaps don't", async () => {
+    await open();
+    expect(button("Undo").disabled).toBeTrue();
+    await swap(1, 2);
+    expect(button("Undo").disabled).toBeTrue();
+    const swapped = board();
+    await click(button("Shuffle"));
+    const shuffled = board();
+    await click(button("Shuffle"));
+    expect(status()).toStartWith("3 moves");
+    await click(button("Undo"));
+    expect(board()).toBe(shuffled);
+    await press("z", {ctrlKey: true});
+    expect(board()).toBe(swapped);
+    expect(status()).toStartWith("1 move");
+    expect(button("Undo").disabled).toBeTrue();
+});
+
+test("a win is the best score, and is kept with its boards", async () => {
+    await open();
+    expect(find(".best").textContent).toBe("");
+    await swap(0, 2);
+    expect(board()).toBe("AETATA");
+    await swap(1, 3);
+    await swap(3, 4);
+    expect(board()).toBe("AATTEA");
+    expect(status()).toBe("You won in 3 moves!");
+    expect(find(".best").textContent).toBe("Best: 3 moves");
+    expect(document.querySelectorAll(".board.won")).toHaveLength(1);
+    expect(button("Give Up").disabled).toBeTrue();
+
+    await click(button("Undo"));
+    expect(document.querySelectorAll(".board.won")).toHaveLength(0);
+    await reopen();
+    expect(status()).toStartWith("You won in 3 moves!");
+    expect(find(".best").textContent).toBe("Best: 3 moves");
+
+    await click(button("Past games"));
+    expect(find<HTMLDialogElement>(".history").open).toBeTrue();
+    expect(document.querySelectorAll(".history details")).toHaveLength(1);
+    expect(find(".history summary").textContent).toStartWith("Won in 3 moves");
+    expect(textOf(document.querySelectorAll(".history .letter"))).toBe("TEAATAAATTEA");
+});
+
+test("giving up shows the solution, and keeps the board it was given up on", async () => {
+    await open();
+    await swap(1, 2);
+    const end = board();
+    await click(button("Give Up"));
+    expect(board()).toBe("AATTEA");
+    expect(document.querySelectorAll(".board.won")).toHaveLength(0);
+    await reopen();
+    expect(board()).toBe("AATTEA");
+    expect(status()).toBe("Gave up in 1 move");
+
+    await click(button("Past games"));
+    expect(find(".history summary").textContent).toStartWith("Gave up in 1 move");
+    expect(textOf(document.querySelectorAll(".history .letter"))).toBe(`TEAATA${end}AATTEA`);
+    const labels = [...document.querySelectorAll(".history figcaption")].map(e => e.textContent);
+    expect(labels).toEqual(["Start", "When you gave up", "Hidden words"]);
+});
+
+test("undo goes back to the previous game, along with its size and lexicon", async () => {
+    serveLexicon("British English", ["i", "in", "tin"]);
+    await open();
+    await swap(1, 2);
+    const before = board();
+    await click(button("New Game"));
+    expect(board()).not.toBe(before);
+    await click(button("Undo"));
+    expect(board()).toBe(before);
+
+    await choose("Size", "2");
+    expect(tiles()).toHaveLength(3);
+    await click(button("Undo"));
+    expect(board()).toBe(before);
+    expect(select("Size")?.value).toBe("3");
+
+    await choose("Lexicon", "British English");
+    expect(board()).toContain("I");
+    await click(button("Undo"));
+    expect(select("Lexicon")?.value).toBe("American English");
+    expect(select("Size")?.value).toBe("3");
+    expect(board()).toBe(before);
+    expect(button("Undo").disabled).toBeTrue();
+    await reopen();
+    expect(select("Lexicon")?.value).toBe("American English");
+    expect(board()).toBe(before);
+});
+
+test("the last game can still be played until a new lexicon loads", async () => {
+    const {promise, resolve} = Promise.withResolvers<readonly string[]>();
+    serveLexicon("French", promise);
+    await open();
+    await choose("Lexicon", "French");
+    expect(document.body.textContent).toContain("Loading...");
+    expect(select("Size")).toBeUndefined();
+    await swap(0, 5);
+    expect(board()).toBe("AEAATT");
+    await act(async () => resolve(["a", "at"]));
+    expect(tiles()).toHaveLength(3);
+    expect(select("Size")?.value).toBe("2");
+    expect(document.body.textContent).not.toContain("Loading...");
+});
+
+test("a slow download doesn't replace a lexicon chosen after it", async () => {
+    const {promise, resolve} = Promise.withResolvers<readonly string[]>();
+    serveLexicon("Italian", promise);
+    serveLexicon("Spanish", ["a", "at", "tea"]);
+    await open();
+    await choose("Lexicon", "Italian");
+    await choose("Lexicon", "Spanish");
+    expect(select("Size")?.value).toBe("3");
+    await act(async () => resolve(["a"]));
+    // It has finished loading, so it would have been used by now.
+    expect(lexicons.tryGet("Italian").getCached()).toBeDefined();
+    expect(select("Lexicon")?.value).toBe("Spanish");
+    expect(select("Size")?.value).toBe("3");
+    expect(tiles()).toHaveLength(6);
+});
+
+test("a failed download can be retried", async () => {
+    serveLexicon("Polish", 503);
+    await open();
+    await choose("Lexicon", "Polish");
+    expect(find('[role="alert"]').textContent).toContain("This lexicon failed to load.");
+    serveLexicon("Polish", ["a", "at"]);
+    await click(button("Try Again"));
+    expect(select("Size")?.value).toBe("2");
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+});
+
+test("a failed first download can be retried", async () => {
+    serveLexicon("Danish (Dansk)", 503);
+    lexicons.tryUpdateDefault(lexicons.tryGet("Danish (Dansk)"));
+    await open();
+    expect(tiles()).toHaveLength(0);
+    expect(find('[role="alert"]').textContent).toContain("This lexicon failed to load.");
+    serveLexicon("Danish (Dansk)", ["a", "at"]);
+    await click(button("Try Again"));
+    expect(tiles()).toHaveLength(3);
+});
+
+/** Fake whether the app is installed, and a browser that agrees to keep its data. Returns how often it's been asked. */
+function mockPersistence(installed: boolean): () => number {
+    let numAsked = 0;
+    const storage = {
+        persisted: async () => numAsked > 0,
+        persist: async () => {
+            numAsked++;
+            return true;
+        },
+    };
+    Object.defineProperty(navigator, "storage", {value: storage, configurable: true});
+    const realMatchMedia = window.matchMedia.bind(window);
+    spyOn(window, "matchMedia").mockImplementation(query =>
+        realMatchMedia(query.includes("display-mode") ? (installed ? "all" : "not all") : query),
+    );
+    return () => numAsked;
+}
+
+test("the installed app asks to keep its data by itself", async () => {
+    const numAsked = mockPersistence(true);
+    await persistIfInstalled();
+    expect(numAsked()).toBe(1);
+    await open();
+    await click(button("Give Up"));
+    await click(button("Past games"));
+    expect(document.querySelectorAll(".history details")).toHaveLength(1);
+    expect(find(".history").textContent).not.toContain("Keep Them");
+});
+
+test("in a browser, only a button asks to keep the data", async () => {
+    const numAsked = mockPersistence(false);
+    await persistIfInstalled();
+    await open();
+    await click(button("Give Up"));
+    await click(button("Past games"));
+    expect(numAsked()).toBe(0);
+    await click(button("Keep Them"));
+    expect(find(".history").textContent).toContain("Your browser will keep these");
+    expect(numAsked()).toBe(1);
+});
