@@ -53,7 +53,6 @@ All the current lexicons stay for now, with English the first to improve.
 
 - [ ] Move the rest of the game's rules out of the React components, into plain TypeScript.
       This keeps them easy to test, and React easy to replace.
-- [ ] Format everything with `bun fmt` in its own commit, then check it in CI.
 - [ ] Run the browser tests in Firefox and WebKit too, not only Chromium.
 
 ## Decided
