@@ -122,7 +122,7 @@ test("a whole game, by mouse and keyboard, across reloads", async ({page}) => {
     await letters.nth(4).click();
     await expect(status).toContainText("You won in 3 moves and 0:0");
     // The background worker solves it too.
-    await expect(page.getByText("Fewest possible: 3")).toBeVisible();
+    await expect(page.getByText("Min: 3")).toBeVisible();
     // Tapping par explains it.
     const aboutPar = page.locator("#about-par");
     await expect(aboutPar).toBeHidden();

@@ -109,7 +109,7 @@ const Game: FC<{
                 <button className="par" popoverTarget="about-par">
                     Par: {par}
                 </button>
-                {answer && <span className="fewest">Fewest possible: {describeFewest(answer)}</span>}
+                {answer && <span className="fewest">Min: {describeFewest(answer)}</span>}
                 {answer && <span className="solutions">{describeCount(answer)}</span>}
             </div>
             <div className="stats">

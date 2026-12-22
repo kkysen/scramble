@@ -138,7 +138,7 @@ test("tapping two letters swaps them and counts a move", async () => {
     expect(board()).toBe("TEAATA");
     expect(find(".par").textContent).toBe("Par: 3");
     expect(find(".solutions").textContent).toBe("1 solution");
-    expect(find(".fewest").textContent).toBe("Fewest possible: 3");
+    expect(find(".fewest").textContent).toBe("Min: 3");
     await click(tiles()[0]);
     expect(tiles()[0]?.getAttribute("aria-pressed")).toBe("true");
     await click(tiles()[5]);
