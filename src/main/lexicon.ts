@@ -11,6 +11,8 @@ export interface LexiconSize {
 export interface LexiconMetadata {
     readonly name: string;
     readonly size: LexiconSize;
+    /** A hash of the word list, which changes whenever it does. */
+    readonly hash: string;
 }
 
 export interface LexiconMetadataPlus<Metadata extends LexiconMetadata> extends LexiconMetadata {
@@ -30,6 +32,10 @@ export class LexiconMetadataImpl<Metadata extends LexiconMetadata> implements Le
 
     get size(): LexiconSize {
         return this.metadata.size;
+    }
+
+    get hash(): string {
+        return this.metadata.hash;
     }
 
     toString(): string {

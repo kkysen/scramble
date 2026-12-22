@@ -1,3 +1,4 @@
+import {createHash} from "crypto";
 import {promises as fsp} from "fs";
 import * as pathLib from "path";
 import {main} from "./run.mjs";
@@ -29,6 +30,7 @@ async function indexLexicons() {
                     numChars,
                     numBytes,
                 },
+                hash: createHash("sha256").update(bytes).digest("hex").slice(0, 16),
             };
         });
     const allMetadatas = await Promise.all(promises);

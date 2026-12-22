@@ -1,6 +1,7 @@
 import {defaultLexiconName} from "./defaultLexicon";
 import {globals} from "./globals";
 import {Lexicon, type LexiconMetadata, LexiconMetadataImpl, type LexiconMetadataPlus} from "./lexicon";
+import {savedLexicon, saveLexicon} from "./lexiconCache";
 import {lexiconIndex} from "./lexiconIndex";
 import type {MaybePromise} from "./maybePromise";
 
@@ -21,10 +22,14 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata>
     private lexicon: MaybePromise<Lexicon<Metadata>> | undefined = undefined;
 
     get url(): string {
-        return `${import.meta.env.BASE_URL}lexicons/${this.name}.txt`;
+        return `${import.meta.env.BASE_URL}lexicons/${this.name}.txt?v=${this.hash}`;
     }
 
-    private async fetch(): Promise<Lexicon<Metadata>> {
+    private async load(): Promise<Lexicon<Metadata>> {
+        const saved = await savedLexicon(this.url);
+        if (saved !== undefined) {
+            return new Lexicon(this, saved.split("\n"));
+        }
         const response = await fetch(this.url);
         if (!response.ok) {
             throw new Error(`the ${this} failed to download: HTTP ${response.status}`);
@@ -33,7 +38,10 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata>
         if (text.startsWith("<!DOCTYPE html>")) {
             throw new Error(`the ${this} doesn't actually exist on the server`);
         }
-        return new Lexicon(this, text.split("\n"));
+        const lexicon = new Lexicon(this, text.split("\n"));
+        // Don't wait for this, since the lexicon can be played already.
+        void saveLexicon(this.url, text);
+        return lexicon;
     }
 
     getCachedPromise(): MaybePromise<Lexicon<Metadata>> | undefined {
@@ -51,7 +59,7 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata>
         if (this.lexicon) {
             return this.lexicon;
         }
-        const lexiconPromise = this.fetch();
+        const lexiconPromise = this.load();
         this.lexicon = lexiconPromise;
         lexiconPromise.then(
             lexicon => (this.lexicon = lexicon),

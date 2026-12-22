@@ -20,5 +20,6 @@
         "allowUnreachableCode": false,
         "allowUnusedLabels": false
     },
+    "references": [{"path": "sw"}],
     "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts"]
 }

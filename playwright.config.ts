@@ -9,7 +9,7 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: !!process.env["CI"],
     reporter: "list",
-    use: {baseURL: url, locale: "en-US", trace: "retain-on-failure"},
+    use: {baseURL: url, locale: "en-US", serviceWorkers: "block", trace: "retain-on-failure"},
     projects: [
         {name: "chromium", use: {...devices["Desktop Chrome"]}},
         {name: "firefox", use: {...devices["Desktop Firefox"]}},

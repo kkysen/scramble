@@ -13,7 +13,7 @@ class TestHandle extends LexiconMetadataImpl<LexiconMetadata> implements Lexicon
 }
 
 function lexiconOf(words: readonly string[]): Lexicon {
-    return new Lexicon(new TestHandle({name: "Test", size: {numWords: 0, numChars: 0, numBytes: 0}}), words);
+    return new Lexicon(new TestHandle({name: "Test", size: {numWords: 0, numChars: 0, numBytes: 0}, hash: ""}), words);
 }
 
 test("words are checked in lowercase", () => {

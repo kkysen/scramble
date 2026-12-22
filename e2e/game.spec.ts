@@ -2,7 +2,7 @@ import {expect, type Page, test} from "@playwright/test";
 
 /** Serve `words` as the lexicon `name`, so that the boards are predictable and nothing big is downloaded. */
 async function mockLexicon(page: Page, name: string, words: readonly string[]) {
-    await page.route(`**/lexicons/${encodeURIComponent(name)}.txt`, route => route.fulfill({body: words.join("\n")}));
+    await page.route(`**/lexicons/${encodeURIComponent(name)}.txt*`, route => route.fulfill({body: words.join("\n")}));
 }
 
 async function play(page: Page, size: number) {
@@ -15,7 +15,7 @@ test.beforeEach(async ({page}) => {
 });
 
 test("the real default lexicon loads", async ({page}) => {
-    await page.unroute("**/lexicons/American%20English.txt");
+    await page.unroute("**/lexicons/American%20English.txt*");
     await page.goto("");
     await play(page, 5);
     await expect(page.getByTestId("letter")).toHaveCount(15);

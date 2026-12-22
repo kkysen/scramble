@@ -43,12 +43,6 @@ All the current lexicons stay for now, with English the first to improve.
 - [ ] Undecided: which languages and English variants to keep.
 - [ ] Undecided: drop very long words, which only matter for huge boards.
 
-## 5. Installed app
-
-- [ ] Play offline, with a service worker.
-- [ ] Say when a new version is available, and reload to it on a tap,
-      so that an installed app doesn't get stuck on an old version.
-
 ## Decided
 
 - `scramble.js` stays as the old version, and nothing here changes it.

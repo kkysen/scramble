@@ -15,16 +15,16 @@ Install [Bun](https://bun.com/docs/installation) 1.5 or later, then the dependen
 bun install
 ```
 
-| Command            | What it does                                       |
-| ------------------ | -------------------------------------------------- |
-| `bun run dev`      | Serve the app locally, and reload it on every edit |
-| `bun run build`    | Build the app for production into `dist/`          |
-| `bun run preview`  | Serve the production build in `dist/`              |
-| `bun test`         | Run the unit tests                                 |
-| `bun run test:e2e` | Build the app, and run the browser tests on it     |
-| `bun check`        | Type check                                         |
-| `bun lint`         | Lint                                               |
-| `bun fmt`          | Format                                             |
+| Command             | What it does                                       |
+| ------------------- | -------------------------------------------------- |
+| `bun run dev`       | Serve the app locally, and reload it on every edit |
+| `bun run build`     | Build the app for production into `dist/`          |
+| `bun run preview`   | Serve the production build in `dist/`              |
+| `bun test`          | Run the unit tests                                 |
+| `bun run test:e2e`  | Build the app, and run the browser tests on it     |
+| `bun check --build` | Type check, including the service worker           |
+| `bun lint`          | Lint                                               |
+| `bun fmt`           | Format                                             |
 
 Before the first `bun run test:e2e`, install its browsers with `bunx playwright install chromium firefox webkit`.
 
@@ -41,4 +41,4 @@ These [`just`](https://just.systems) recipes manage them:
 - `just addAptLexicons` adds every word list in `/usr/share/dict/`.
   `just installAptLexicons` installs those word lists on Debian and Ubuntu.
 - `just indexLexicons` regenerates `src/main/lexiconIndex.ts`.
-  Run it after adding a lexicon.
+  Run it after adding or changing a lexicon, or saved copies of the old one stay in use.
