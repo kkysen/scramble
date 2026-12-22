@@ -134,6 +134,8 @@ dialog li + li {
     width: 26rem;
     box-sizing: border-box;
     max-width: calc(100vw - 1rem);
+    /* or the list shows below Close */
+    padding-bottom: 0;
 }
 
 .history details {
