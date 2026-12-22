@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {type Bindings, handle} from "./api";
+import {type Bindings, handle, networkOf} from "./api";
 import {TestDatabase} from "./testDatabase";
 import {winningMoves} from "./testMoves";
 
@@ -112,4 +112,12 @@ test("only the game's own sites can use it from a browser", async () => {
     expect(await allowed("https://localhost.example.com")).toBe(false);
     expect(await allowed("http://localhost:5173.example.com")).toBe(false);
     expect(await allowed("https://kkysen.github.io.example.com")).toBe(false);
+});
+
+test("joining is limited by address, and for IPv6 by its first half", () => {
+    expect(networkOf("203.0.113.7")).toBe("203.0.113.7");
+    expect(networkOf("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2");
+    expect(networkOf("2001:db8:1:2::9")).toBe("2001:db8:1:2");
+    expect(networkOf("2001:db8::9")).toBe("2001:db8:0:0");
+    expect(networkOf("::1")).toBe("0:0:0:0");
 });

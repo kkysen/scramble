@@ -48,6 +48,21 @@ async function checkLimit(limiter: RateLimiter, key: string) {
     }
 }
 
+/** What to limit joining by: an IPv4 address, or the first half of an IPv6 one, since one home has all of the rest. */
+export function networkOf(address: string): string {
+    if (!address.includes(":")) {
+        return address;
+    }
+    const [start = "", end] = address.split("::");
+    const groups = start === "" ? [] : start.split(":");
+    if (end !== undefined) {
+        // `::` stands for as many zeros as are missing.
+        const last = end === "" ? [] : end.split(":");
+        groups.push(...Array.from({length: Math.max(0, 8 - groups.length - last.length)}, () => "0"), ...last);
+    }
+    return groups.slice(0, 4).join(":");
+}
+
 async function readBody(request: Request): Promise<unknown> {
     const decoder = new TextDecoder();
     const reader = request.body?.getReader();
@@ -108,8 +123,8 @@ async function requirePlayer(context: Context): Promise<KnownPlayer> {
 }
 
 async function join({request, env}: Context): Promise<Response> {
-    // The same limit for everyone, since the only thing to tell them apart by is their IP address.
-    await checkLimit(env.JOIN_LIMIT, "join");
+    // Only the rate limiter gets the address. It's never stored or logged.
+    await checkLimit(env.JOIN_LIMIT, networkOf(request.headers.get("CF-Connecting-IP") ?? ""));
     const name = await readName(request);
     const secret = makeSecret();
     const player = await addPlayer(env.DB, crypto.randomUUID(), await hashSecret(secret), name);
