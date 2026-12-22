@@ -1,4 +1,4 @@
-import {fewestSwaps} from "./swaps";
+import {fewestSwaps, mostLoops} from "./swaps";
 
 export interface Puzzle {
     /** The board that the game started with. */
@@ -18,9 +18,9 @@ export interface Answer {
     readonly isFewest: boolean;
 }
 
-function countLetters(word: string): Map<string, number> {
+function countLetters(letters: Iterable<string>): Map<string, number> {
     const counts = new Map<string, number>();
-    for (const letter of word) {
+    for (const letter of letters) {
         counts.set(letter, (counts.get(letter) ?? 0) + 1);
     }
     return counts;
@@ -45,132 +45,453 @@ export function wordsToTry(
     );
 }
 
-class OutOfTime extends Error {}
-
-/** Throws once `maxTime` milliseconds have passed. */
-function timer(maxTime: number): () => void {
-    const end = performance.now() + maxTime;
+/** Says whether it's past `end`. Once it's true, it stays true. */
+function timer(end: number): () => boolean {
     let numCalls = 0;
+    let isOver = performance.now() >= end;
     return () => {
-        if ((++numCalls & 0xff) === 0 && performance.now() > end) {
-            throw new OutOfTime();
+        if ((++numCalls & 0xfff) === 0) {
+            isOver ||= performance.now() > end;
         }
+        return isOver;
     };
 }
 
-/** Run `search`, and return whether it finished in time. */
-function finishes(search: () => void): boolean {
-    try {
-        search();
-        return true;
-    } catch (e) {
-        if (e instanceof OutOfTime) {
-            return false;
-        }
-        throw e;
-    }
+/** Where the count of a letter is packed. */
+interface Field {
+    readonly lane: number;
+    readonly shift: number;
+    /** Covers the count, without its guard bit, before it's shifted. */
+    readonly mask: number;
 }
 
-/** Take the letters of `word` out of `left`, and return whether they were all there. */
-function take(left: Map<string, number>, word: string): boolean {
-    let hasAll = true;
-    for (const letter of word) {
-        const count = (left.get(letter) ?? 0) - 1;
-        left.set(letter, count);
-        hasAll &&= count >= 0;
-    }
-    return hasAll;
-}
+/**
+ * Packs how many there are of each letter into a few integers, or lanes, to add and compare many letters at once.
+ * Each letter has enough bits for all of it on the board, and then a guard bit, which is 0.
+ */
+class Packing {
+    readonly numLanes: number;
+    /** All of the board's letters. */
+    readonly all: Int32Array;
+    /** Only the guard bits. */
+    readonly guards: Int32Array;
+    /** Where each letter is, in the order that they're packed. */
+    readonly fields: readonly Field[];
+    private readonly fieldOf = new Map<string, Field>();
+    /** The index of the letter that each bit is the guard of. */
+    private readonly letterOfGuard: Uint8Array;
 
-function putBack(left: Map<string, number>, word: string) {
-    for (const letter of word) {
-        left.set(letter, (left.get(letter) ?? 0) + 1);
-    }
-}
-
-/** Count the ways to fill every row, from the longest, remembering the counts for the same letters left over. */
-function countSolutions({board, words}: Puzzle, maxTime: number): Pick<Answer, "numSolutions" | "countedAll"> {
-    const checkTime = timer(maxTime);
-    const left = countLetters(board.join(""));
-    const known = new Map<string, number>();
-    let numSolutions = 0;
-
-    function count(row: number): number {
-        const candidates = words[row];
-        if (!candidates) {
-            return 1;
-        }
-        const key = [...left.values()].join();
-        const knownCount = known.get(key);
-        if (knownCount !== undefined) {
-            return knownCount;
-        }
-        let total = 0;
-        for (const word of candidates) {
-            checkTime();
-            if (take(left, word)) {
-                const found = count(row - 1);
-                total += found;
-                if (row === board.length - 1) {
-                    numSolutions += found;
-                }
+    constructor(board: readonly string[]) {
+        const counts = countLetters(board.join(""));
+        const all: number[] = [];
+        const guards: number[] = [];
+        const fields: Field[] = [];
+        this.letterOfGuard = new Uint8Array(32 * counts.size);
+        let shift = 32;
+        // The rarest letters go first, since they run out first, and that's found from the first ones on.
+        for (const [letter, count] of [...counts].sort(([, a], [, b]) => a - b)) {
+            const numBits = 32 - Math.clz32(count) + 1;
+            if (shift + numBits > 32) {
+                all.push(0);
+                guards.push(0);
+                shift = 0;
             }
-            putBack(left, word);
+            const lane = all.length - 1;
+            const field = {lane, shift, mask: (1 << (numBits - 1)) - 1};
+            this.fieldOf.set(letter, field);
+            this.letterOfGuard[lane * 32 + shift + numBits - 1] = fields.length;
+            fields.push(field);
+            all[lane]! |= count << shift;
+            guards[lane]! |= 1 << (shift + numBits - 1);
+            shift += numBits;
         }
-        known.set(key, total);
-        return total;
+        this.fields = fields;
+        this.numLanes = all.length;
+        this.all = Int32Array.from(all);
+        this.guards = Int32Array.from(guards);
     }
 
-    const countedAll = finishes(() => count(board.length - 1));
+    /** Pack a word into `lanes` at `offset`. */
+    pack(word: string, lanes: Int32Array, offset: number) {
+        for (const letter of word) {
+            const field = this.fieldOf.get(letter);
+            if (!field) {
+                throw new RangeError(`${letter} isn't on the board`);
+            }
+            lanes[offset + field.lane]! += 1 << field.shift;
+        }
+    }
+
+    /**
+     * Set `to` to `from` without the letters of `word`.
+     * Returns the index of the first letter that there aren't enough of, or -1 if it worked.
+     */
+    take(from: Int32Array, fromOffset: number, word: Int32Array, wordOffset: number, to: Int32Array): number {
+        for (let lane = 0; lane < this.numLanes; lane++) {
+            const guards = this.guards[lane]!;
+            // A letter that runs out borrows its guard bit.
+            const left = (from[fromOffset + lane]! | guards) - word[wordOffset + lane]!;
+            const missing = ~left & guards;
+            if (missing !== 0) {
+                // The lowest one, since a letter that runs out can also make the ones after it look like they did.
+                return this.letterOfGuard[lane * 32 + 31 - Math.clz32(missing & -missing)]!;
+            }
+            to[lane] = left ^ guards;
+        }
+        return -1;
+    }
+}
+
+/** A hash table from packed letters to the ways of using exactly those letters for some rows. */
+class Ways {
+    size = 0;
+    keys: Int32Array;
+    /** How many ways. An empty slot has none. */
+    counts: Float64Array;
+    /** The fewest letters out of place in any of them. */
+    minWrong: Uint8Array;
+    private mask: number;
+
+    constructor(private readonly numLanes: number) {
+        this.mask = 63;
+        this.keys = new Int32Array((this.mask + 1) * numLanes);
+        this.counts = new Float64Array(this.mask + 1);
+        this.minWrong = new Uint8Array(this.mask + 1);
+    }
+
+    /** The slot with these letters, or the empty one where they would go. */
+    find(letters: Int32Array, offset = 0): number {
+        const {numLanes, keys, counts, mask} = this;
+        let hash = 0;
+        for (let lane = 0; lane < numLanes; lane++) {
+            hash = Math.imul(hash ^ letters[offset + lane]!, 0x9e3779b1);
+            hash ^= hash >>> 15;
+        }
+        for (let slot = hash & mask; ; slot = (slot + 1) & mask) {
+            if (counts[slot] === 0) {
+                return slot;
+            }
+            let lane = 0;
+            while (lane < numLanes && keys[slot * numLanes + lane] === letters[offset + lane]) {
+                lane++;
+            }
+            if (lane === numLanes) {
+                return slot;
+            }
+        }
+    }
+
+    add(letters: Int32Array, offset: number, count: number, minWrong: number) {
+        const slot = this.find(letters, offset);
+        if (this.counts[slot] === 0) {
+            for (let lane = 0; lane < this.numLanes; lane++) {
+                this.keys[slot * this.numLanes + lane] = letters[offset + lane]!;
+            }
+            this.minWrong[slot] = minWrong;
+            this.size++;
+        } else if (minWrong < this.minWrong[slot]!) {
+            this.minWrong[slot] = minWrong;
+        }
+        this.counts[slot]! += count;
+        if (this.size * 2 > this.mask) {
+            this.grow();
+        }
+    }
+
+    private grow() {
+        const {keys, counts, minWrong, numLanes} = this;
+        this.mask = this.mask * 4 + 3;
+        this.size = 0;
+        this.keys = new Int32Array((this.mask + 1) * numLanes);
+        this.counts = new Float64Array(this.mask + 1);
+        this.minWrong = new Uint8Array(this.mask + 1);
+        for (const [slot, count] of counts.entries()) {
+            if (count > 0) {
+                this.add(keys, slot * numLanes, count, minWrong[slot]!);
+            }
+        }
+    }
+}
+
+/** The words for one row, with anagrams together, since they leave the same letters for the other rows. */
+interface Row {
+    readonly numAnagrams: number;
+    /** The packed letters of each set of anagrams, one after another. */
+    readonly letters: Int32Array;
+    /** How many words are in each set. */
+    readonly counts: Float64Array;
+    /** The fewest letters out of place in any word of each set. */
+    readonly minWrong: Uint8Array;
+    /**
+     * They're sorted by how many they have of each letter, in order.
+     * So when one doesn't fit because of a letter, neither do the ones after it with the same counts up to that letter.
+     * For each set, and then for each letter, this is the next set after those.
+     */
+    readonly next: Uint32Array;
+}
+
+function countWrong(word: string, row: string): number {
+    let numWrong = 0;
+    for (let i = 0; i < row.length; i++) {
+        if (word[i] !== row[i]) {
+            numWrong++;
+        }
+    }
+    return numWrong;
+}
+
+function groupAnagrams(packing: Packing, words: readonly string[], row: string): Row {
+    const {numLanes} = packing;
+    const ways = new Ways(numLanes);
+    const packed = new Int32Array(numLanes);
+    for (const word of words) {
+        packed.fill(0);
+        packing.pack(word, packed, 0);
+        ways.add(packed, 0, 1, countWrong(word, row));
+    }
+    const {fields} = packing;
+    const countOf = (slot: number, {lane, shift, mask}: Field) => (ways.keys[slot * numLanes + lane]! >>> shift) & mask;
+    /** The index of the first letter that two sets have different counts of. */
+    const firstDifference = (a: number, b: number) =>
+        fields.findIndex(field => countOf(a, field) !== countOf(b, field));
+    const slots = [...ways.counts.keys()]
+        .filter(slot => ways.counts[slot]! > 0)
+        .sort((a, b) => {
+            const field = fields[firstDifference(a, b)];
+            return field ? countOf(a, field) - countOf(b, field) : 0;
+        });
+    const next = new Uint32Array(slots.length * fields.length).fill(slots.length);
+    for (let i = slots.length - 2; i >= 0; i--) {
+        const difference = firstDifference(slots[i]!, slots[i + 1]!);
+        for (let letter = 0; letter < fields.length; letter++) {
+            next[i * fields.length + letter] = letter >= difference ? i + 1 : next[(i + 1) * fields.length + letter]!;
+        }
+    }
+    const letters = new Int32Array(slots.length * numLanes);
+    for (const [i, slot] of slots.entries()) {
+        letters.set(ways.keys.subarray(slot * numLanes, (slot + 1) * numLanes), i * numLanes);
+    }
+    return {
+        numAnagrams: slots.length,
+        letters,
+        counts: Float64Array.from(slots, slot => ways.counts[slot]!),
+        minWrong: Uint8Array.from(slots, slot => ways.minWrong[slot]!),
+        next,
+    };
+}
+
+/**
+ * The ways to fill the first rows together, for every choice of letters: no rows, then 1, then 2, and so on.
+ * Many choices of words use the same letters, so there are far fewer entries than ways.
+ * It stops once going through the words of all the other rows, and looking up the rest, is less work than another table.
+ */
+function fillFirstRows(packing: Packing, rows: readonly Row[], isOver: () => boolean): Ways[] {
+    const {numLanes, all, fields} = packing;
+    const none = new Ways(numLanes);
+    none.add(new Int32Array(numLanes), 0, 1, 0);
+    const tables = [none];
+    const rest = new Int32Array(numLanes);
+    const sum = new Int32Array(numLanes);
+    for (const [i, row] of rows.entries()) {
+        const last = tables.at(-1)!;
+        const numLookups = rows.slice(i).reduce((product, row) => product * row.numAnagrams, 1);
+        if (last.size * row.numAnagrams >= numLookups) {
+            break;
+        }
+        const next = new Ways(numLanes);
+        for (let slot = 0; slot < last.counts.length; slot++) {
+            const count = last.counts[slot]!;
+            if (count === 0) {
+                continue;
+            }
+            packing.take(all, 0, last.keys, slot * numLanes, rest);
+            for (let i = 0; i < row.numAnagrams;) {
+                if (isOver()) {
+                    // It would be missing some ways, and then nothing could be ruled out by it.
+                    return tables;
+                }
+                const missing = packing.take(rest, 0, row.letters, i * numLanes, sum);
+                if (missing >= 0) {
+                    i = row.next[i * fields.length + missing]!;
+                    continue;
+                }
+                for (let lane = 0; lane < numLanes; lane++) {
+                    sum[lane] = all[lane]! - sum[lane]!;
+                }
+                next.add(sum, 0, count * row.counts[i]!, last.minWrong[slot]! + row.minWrong[i]!);
+                i++;
+            }
+        }
+        tables.push(next);
+    }
+    return tables;
+}
+
+/** Go through the words of the last rows, and look up how many ways there are to fill the rest. */
+function countSolutions(
+    packing: Packing,
+    rows: readonly Row[],
+    tables: readonly Ways[],
+    isOver: () => boolean,
+): Pick<Answer, "numSolutions" | "countedAll"> {
+    const table = tables.at(-1)!;
+    const lefts = rows.map(() => new Int32Array(packing.numLanes));
+    let numSolutions = 0;
+    let countedAll = true;
+
+    function count(numRows: number, left: Int32Array, numWays: number) {
+        if (numRows === tables.length - 1) {
+            numSolutions += numWays * table.counts[table.find(left)]!;
+            return;
+        }
+        const row = rows[numRows - 1]!;
+        const next = lefts[numRows - 1]!;
+        for (let i = 0; i < row.numAnagrams;) {
+            if (isOver()) {
+                countedAll = false;
+                return;
+            }
+            const missing = packing.take(left, 0, row.letters, i * packing.numLanes, next);
+            if (missing >= 0) {
+                i = row.next[i * packing.fields.length + missing]!;
+                continue;
+            }
+            count(numRows - 1, next, numWays * row.counts[i]!);
+            i++;
+        }
+    }
+    count(rows.length, packing.all, 1);
     // At least the hidden words are one.
     return {numSolutions: Math.max(numSolutions, 1), countedAll};
 }
 
-/** Try every solution, except where too many letters are out of place to beat the best one so far. */
-function findFewestMoves({board, solution, words}: Puzzle, maxTime: number): Pick<Answer, "fewestMoves" | "isFewest"> {
-    const checkTime = timer(maxTime);
-    const left = countLetters(board.join(""));
+/** Go through the solutions, from the last row, leaving out whatever can't beat the best one so far. */
+function findFewestMoves(
+    {board, solution, words}: Puzzle,
+    packing: Packing,
+    rows: readonly Row[],
+    tables: readonly Ways[],
+    isOver: () => boolean,
+): Pick<Answer, "fewestMoves" | "isFewest"> {
+    const {numLanes} = packing;
     let fewestMoves = fewestSwaps(board, solution);
+    let isFewest = true;
 
-    // The words of each row with how many letters would be out of place, fewest first.
-    const candidates = board.map((row, i) =>
-        (words[i] ?? [])
-            .map(word => ({word, numWrong: [...word].filter((letter, j) => letter !== row[j]).length}))
-            .sort((a, b) => a.numWrong - b.numWrong),
-    );
-    // The fewest letters out of place in all the rows before each one.
-    const minWrongBefore = [0];
-    for (const [i, row] of candidates.entries()) {
-        minWrongBefore.push((minWrongBefore[i] ?? 0) + (row[0]?.numWrong ?? 0));
+    const letterIndices = new Map([...new Set(board.join(""))].map((letter, i) => [letter, i]));
+    const numLetters = letterIndices.size;
+    const indicesOf = (word: string) => Uint8Array.from(word.split(""), letter => letterIndices.get(letter)!);
+
+    // The words of each row, the ones with the fewest letters out of place first.
+    const candidates = board.map((row, i) => {
+        const sorted = (words[i] ?? [])
+            .map(word => ({word, numWrong: countWrong(word, row)}))
+            .sort((a, b) => a.numWrong - b.numWrong);
+        const packed = new Int32Array(sorted.length * numLanes);
+        for (const [j, {word}] of sorted.entries()) {
+            packing.pack(word, packed, j * numLanes);
+        }
+        return {
+            packed,
+            numWrong: Uint8Array.from(sorted, ({numWrong}) => numWrong),
+            indices: sorted.map(({word}) => indicesOf(word)),
+        };
+    });
+    const boardIndices = board.map(indicesOf);
+
+    // The fewest letters out of place in the first rows, whatever letters they use.
+    const minWrongOf = [0];
+    for (const [i, row] of rows.entries()) {
+        minWrongOf.push(minWrongOf[i]! + row.minWrong.reduce((a, b) => Math.min(a, b), Infinity));
     }
 
-    const chosen: string[] = [...board];
+    // See `fewestSwaps`: an edge for each letter out of place, from the letter there to the one that should be.
+    const edges = new Int32Array(numLetters * numLetters);
+    const lefts = board.map(() => new Int32Array(numLanes));
 
-    function search(row: number, numWrongAfter: number) {
-        if (row < 0) {
-            fewestMoves = Math.min(fewestMoves, fewestSwaps(board, chosen));
+    /**
+     * The fewest swaps that a solution could take, given the letters out of place in the rows chosen so far,
+     * the pairs of opposite edges among them, and the fewest letters out of place in the other rows.
+     */
+    function leastSwaps(numWrong: number, numPairs: number, minWrongLeft: number): number {
+        // A pair is always worth a loop. Any other loop has either at least 3 of the edges so far, or some of the rest.
+        const numUnpaired = numWrong - 2 * numPairs;
+        const maxLoops =
+            numUnpaired <= minWrongLeft
+                ? Math.floor((numUnpaired + minWrongLeft) / 2)
+                : minWrongLeft + Math.floor((numUnpaired - minWrongLeft) / 3);
+        return numWrong + minWrongLeft - numPairs - maxLoops;
+    }
+
+    function search(numRows: number, left: Int32Array, numWrong: number, numPairs: number) {
+        if (numRows === 0) {
+            // Take a copy, since this uses up the edges.
+            fewestMoves = Math.min(fewestMoves, numWrong - mostLoops(edges.slice(), numLetters, numWrong));
             return;
         }
-        for (const {word, numWrong} of candidates[row] ?? []) {
-            checkTime();
-            // A swap puts at most two letters in place.
-            const minWrong = numWrongAfter + numWrong + (minWrongBefore[row] ?? 0);
-            if (Math.ceil(minWrong / 2) >= fewestMoves) {
+        const row = numRows - 1;
+        const {packed, numWrong: wrongs, indices} = candidates[row]!;
+        const from = boardIndices[row]!;
+        const next = lefts[row]!;
+        const table = tables[row];
+        for (let i = 0; i < indices.length; i++) {
+            if (isOver()) {
+                isFewest = false;
+                return;
+            }
+            const nextWrong = numWrong + wrongs[i]!;
+            // Even if every new edge made a pair. The rest of the words have as many letters out of place, or more.
+            if (Math.ceil((nextWrong + minWrongOf[row]!) / 2) >= fewestMoves) {
                 break;
             }
-            if (take(left, word)) {
-                chosen[row] = word;
-                search(row - 1, numWrongAfter + numWrong);
+            if (packing.take(left, 0, packed, i * numLanes, next) >= 0) {
+                continue;
             }
-            putBack(left, word);
+            let minWrongLeft = minWrongOf[row]!;
+            if (table) {
+                const slot = table.find(next);
+                if (table.counts[slot] === 0) {
+                    // No words use exactly the rest of the letters.
+                    continue;
+                }
+                minWrongLeft = table.minWrong[slot]!;
+            }
+            const to = indices[i]!;
+            let nextPairs = numPairs;
+            for (let j = 0; j < to.length; j++) {
+                const x = from[j]!;
+                const y = to[j]!;
+                if (x !== y) {
+                    const edge = x * numLetters + y;
+                    if (edges[edge]! < edges[y * numLetters + x]!) {
+                        nextPairs++;
+                    }
+                    edges[edge]!++;
+                }
+            }
+            if (leastSwaps(nextWrong, nextPairs, minWrongLeft) < fewestMoves) {
+                search(row, next, nextWrong, nextPairs);
+            }
+            for (let j = 0; j < to.length; j++) {
+                if (from[j] !== to[j]) {
+                    edges[from[j]! * numLetters + to[j]!]!--;
+                }
+            }
         }
     }
-
-    const isFewest = finishes(() => search(board.length - 1, 0));
+    search(board.length, packing.all, 0, 0);
     return {fewestMoves, isFewest};
 }
 
-/** Count the ways to solve a board and find the fewest moves, for up to `maxTime` milliseconds. */
+/** Count the ways to solve a board and find the fewest moves, for up to about `maxTime` milliseconds. */
 export function solve(puzzle: Puzzle, maxTime: number): Answer {
-    return {...countSolutions(puzzle, maxTime / 2), ...findFewestMoves(puzzle, maxTime / 2)};
+    const {board, words} = puzzle;
+    // Each part can also use the time that the ones before it didn't.
+    const start = performance.now();
+    const packing = new Packing(board);
+    const rows = board.map((row, i) => groupAnagrams(packing, words[i] ?? [], row));
+    const tables = fillFirstRows(packing, rows, timer(start + maxTime * 0.4));
+    return {
+        ...countSolutions(packing, rows, tables, timer(start + maxTime * 0.7)),
+        ...findFewestMoves(puzzle, packing, rows, tables, timer(start + maxTime)),
+    };
 }
