@@ -28,6 +28,8 @@ bun install
 
 Before the first `bun run test:e2e`, install its browser with `bunx playwright install chromium`.
 
+The version in the corner is `major.minor` from `package.json`, then the number of commits.
+
 The app is served under `/scramble/`, as on GitHub Pages.
 
 ## Lexicons
