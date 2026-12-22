@@ -3,6 +3,7 @@
 // Import this before React and the app, since they look for the page as soon as they're imported.
 import {GlobalRegistrator} from "@happy-dom/global-registrator";
 import {answersTo} from "./answers";
+import {packWords} from "./packedLexicon";
 import type {Puzzle} from "./solver";
 
 // The simulated page replaces them with ones that check origins and connect for real.
@@ -43,12 +44,12 @@ async function fakeFetch(url: string, init?: RequestInit): Promise<Response> {
     if (api && url.startsWith(`${api.origin}/`)) {
         return api.answer(new RealRequest(url, init));
     }
-    const name = /\/lexicons\/(.*)\.txt/.exec(decodeURIComponent(url))?.[1] ?? "";
+    const name = /\/lexicons\/packed\/(.*)\.txt/.exec(decodeURIComponent(url))?.[1] ?? "";
     const answer = await answers.get(name);
     if (answer === undefined) {
         throw new Error(`the test doesn't serve ${url}`);
     }
-    return typeof answer === "number" ? new RealResponse("", {status: answer}) : new RealResponse(answer.join("\n"));
+    return typeof answer === "number" ? new RealResponse("", {status: answer}) : new RealResponse(packWords(answer));
 }
 
 const noCache = {

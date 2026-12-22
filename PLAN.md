@@ -15,8 +15,6 @@ Items marked "undecided" are proposals that still need a decision.
 
 All the current lexicons stay for now, with English the first to improve.
 
-- [ ] Shrink the downloads.
-      The lexicons are about 170 MB in total, and Polish alone is 49 MB (11 MB compressed).
 - [ ] Undecided: which languages and English variants to keep.
 - [ ] Undecided: drop very long words, which only matter for huge boards.
 

@@ -1,10 +1,12 @@
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {readdir, readFile, writeFile} from "node:fs/promises";
+import {mkdir, readdir, readFile, writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import react from "@vitejs/plugin-react";
 import {defineConfig, type Plugin} from "vite";
 import packageJson from "./package.json" with {type: "json"};
+import {lexiconIndex} from "./src/main/lexiconIndex.ts";
+import {packWords} from "./src/main/packedLexicon.ts";
 import type {BuildInfo} from "./src/main/version";
 
 function git(...args: readonly string[]): string {
@@ -42,6 +44,55 @@ async function versionIcons(outDir: string) {
     await writeFile(path, JSON.stringify({...manifest, icons}));
 }
 
+/**
+ * Pack the lexicons for `src/main/lexicons.ts` to download.
+ * The unpacked ones are still deployed too, since older versions of the app download those until they update.
+ */
+function packLexicons(): Plugin {
+    let publicDir = "";
+    let outDir = "";
+    let urlPrefix = "";
+
+    async function pack(name: string): Promise<string> {
+        const text = await readFile(join(publicDir, "lexicons", `${name}.txt`), "utf8");
+        return packWords(text.split("\n"));
+    }
+
+    return {
+        name: "pack-lexicons",
+        configResolved(config) {
+            publicDir = config.publicDir;
+            outDir = join(config.root, config.build.outDir);
+            urlPrefix = `${config.base}lexicons/packed/`;
+        },
+        configureServer(server) {
+            server.middlewares.use(async (request, response, next) => {
+                const path = decodeURIComponent(new URL(request.url ?? "", "http://localhost").pathname);
+                const name = path.slice(urlPrefix.length, -".txt".length);
+                if (path !== `${urlPrefix}${name}.txt` || !Object.hasOwn(lexiconIndex, name)) {
+                    next();
+                    return;
+                }
+                try {
+                    const packed = await pack(name);
+                    response.setHeader("Content-Type", "text/plain; charset=utf-8");
+                    response.end(packed);
+                } catch (e) {
+                    next(e);
+                }
+            });
+        },
+        async writeBundle() {
+            const dir = join(outDir, "lexicons/packed");
+            await mkdir(dir, {recursive: true});
+            // One at a time, since the biggest ones take a lot of memory.
+            for (const name of Object.keys(lexiconIndex)) {
+                await writeFile(join(dir, `${name}.txt`), await pack(name));
+            }
+        },
+    };
+}
+
 /** Tell the service worker, `sw/sw.ts`, which files to save: all of them except the lexicons. */
 function precache(): Plugin {
     let outDir = "";
@@ -76,7 +127,7 @@ function precache(): Plugin {
 export default defineConfig({
     // GitHub Pages serves the site from `https://kkysen.github.io/scramble/`.
     base: "/scramble/",
-    plugins: [react(), precache()],
+    plugins: [react(), packLexicons(), precache()],
     build: {
         rolldownOptions: {
             input: {index: "index.html", sw: "sw/sw.ts"},

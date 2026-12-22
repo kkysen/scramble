@@ -1,8 +1,11 @@
 import {expect, type Locator, type Page, test} from "@playwright/test";
+import {packWords} from "../src/main/packedLexicon";
 
 /** Serve `words` as the lexicon `name`, so that the boards are predictable and nothing big is downloaded. */
 async function mockLexicon(page: Page, name: string, words: readonly string[]) {
-    await page.route(`**/lexicons/${encodeURIComponent(name)}.txt*`, route => route.fulfill({body: words.join("\n")}));
+    await page.route(`**/lexicons/packed/${encodeURIComponent(name)}.txt*`, route =>
+        route.fulfill({body: packWords(words)}),
+    );
 }
 
 /** Make every page load deal the same boards. None of the first few of a, at, and tea start solved. */
@@ -147,7 +150,7 @@ test("a whole game, by mouse and keyboard, across reloads", async ({page}) => {
 });
 
 test("everything fits the width of small screens", async ({page}) => {
-    await page.unroute("**/lexicons/American%20English.txt*");
+    await page.unroute("**/lexicons/packed/American%20English.txt*");
     async function expectToFit() {
         for (const {width, height} of [
             {width: 320, height: 568},

@@ -4,6 +4,7 @@ import {Lexicon, type LexiconMetadata, LexiconMetadataImpl, type LexiconMetadata
 import {savedLexicon, saveLexicon} from "./lexiconCache";
 import {lexiconIndex} from "./lexiconIndex";
 import type {MaybePromise} from "./maybePromise";
+import {unpackWords} from "./packedLexicon";
 
 export interface LexiconHandle<
     Metadata extends LexiconMetadata = LexiconMetadata,
@@ -21,16 +22,19 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata>
 {
     private lexicon: MaybePromise<Lexicon<Metadata>> | undefined = undefined;
 
-    get url(): string {
-        return `${import.meta.env.BASE_URL}lexicons/${this.name}.txt?v=${this.hash}`;
+    private urlIn(dir: string): string {
+        return `${import.meta.env.BASE_URL}${dir}/${this.name}.txt?v=${this.hash}`;
     }
 
     private async load(): Promise<Lexicon<Metadata>> {
-        const saved = await savedLexicon(this.url);
+        // Lexicons are saved unpacked, under the URL they were downloaded from before they were packed,
+        // so the ones saved back then still work.
+        const savedUrl = this.urlIn("lexicons");
+        const saved = await savedLexicon(savedUrl);
         if (saved !== undefined) {
             return new Lexicon(this, saved.split("\n"));
         }
-        const response = await fetch(this.url);
+        const response = await fetch(this.urlIn("lexicons/packed"));
         if (!response.ok) {
             throw new Error(`the ${this} failed to download: HTTP ${response.status}`);
         }
@@ -38,9 +42,10 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata>
         if (text.startsWith("<!DOCTYPE html>")) {
             throw new Error(`the ${this} doesn't actually exist on the server`);
         }
-        const lexicon = new Lexicon(this, text.split("\n"));
+        const words = unpackWords(text);
+        const lexicon = new Lexicon(this, words);
         // Don't wait for this, since the lexicon can be played already.
-        void saveLexicon(this.url, text);
+        void saveLexicon(savedUrl, words.join("\n"));
         return lexicon;
     }
 
