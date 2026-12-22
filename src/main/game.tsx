@@ -1,101 +1,26 @@
 import {type FC, useEffect, useState} from "react";
 import {Board} from "./board";
-import {addToHistory, finishedGame, loadHistory, winningScores} from "./history";
-import type {Lexicon} from "./lexicon";
+import {addToHistory, finishedGame, loadHistory} from "./history";
 import {lexicons} from "./lexicons";
-import {
-    canUndo,
-    checkWin,
-    countMoves,
-    type GameState,
-    giveUp,
-    isSolved,
-    shuffleGame,
-    startGame,
-    swap,
-    tapLetter,
-    undo,
-} from "./rules";
+import {canUndo, countMoves, type GameState, giveUp, isSolved, shuffleGame, swap, tapLetter} from "./rules";
 import {loadGame, saveGame} from "./savedGame";
 import {savedSize, saveSize} from "./savedSize";
 import {Select} from "./select";
+import {bestScore, continueGame, openSession, type Session, startNext, statusOf, undoSession} from "./session";
 
-interface Playing {
-    readonly lexicon: Lexicon;
-    /** The size chosen for it, which can be more than the lexicon has words for. */
-    readonly size: number;
-    readonly game: GameState;
-}
-
-interface Session extends Playing {
-    /** The game before this one, which Undo can go back to until this one's first swap. */
-    readonly previous: Playing | undefined;
-}
-
-/** The largest size, up to this one, that the lexicon has words for. */
-function playableSize(lexicon: Lexicon, size: number): number {
-    return Math.min(size, lexicon.consecutiveLengths().length);
-}
-
-/** `game`, ended if its board is all words. */
-function checked(lexicon: Lexicon, game: GameState): GameState {
-    return checkWin(game, word => lexicon.checkWord(word));
-}
-
-function play(lexicon: Lexicon, size: number): Playing {
-    const game = startGame(lexicon.randomWords(playableSize(lexicon, size)));
-    return {lexicon, size, game: checked(lexicon, game)};
-}
-
-/** Go on with the saved game if it's of this lexicon and size. Otherwise, start a new one. */
-function resume(lexicon: Lexicon, size: number): Playing {
-    const game = loadGame(lexicon);
-    if (game?.words.length === playableSize(lexicon, size)) {
-        return {lexicon, size, game: checked(lexicon, game)};
-    }
-    return play(lexicon, size);
-}
-
-/** Replace a game with a new one, keeping it to go back to. */
-function startAfter({lexicon, size, game}: Playing, next: Playing): Session {
-    // So that going back to it doesn't animate its last swap again.
-    const previous = {lexicon, size, game: {...game, selected: undefined, lastSwap: undefined}};
-    return {...next, previous};
-}
-
-/** `scores` are those of every win like this one, itself included, best first. */
-function statusOf({numMoves, outcome}: GameState, scores: readonly number[]): string {
-    const score = outcome?.numMoves ?? numMoves;
-    const moves = countMoves(score);
-    switch (outcome?.result) {
-        case "gaveUp":
-            return `Gave up in ${moves}`;
-        case "won": {
-            // The first win has nothing to beat, and a tie doesn't beat it.
-            const [best, second] = scores;
-            const isNewBest = second !== undefined && score === best && score < second;
-            return `You won in ${moves}!${isNewBest ? " New best!" : ""}`;
-        }
-        case undefined:
-            return score === 0 ? "Swap letters until every row is a word." : moves;
-    }
-}
-
-const Game: FC<
-    Pick<Playing, "lexicon" | "game"> & {
-        /** The scores of every win with this lexicon and size, best first. */
-        scores: readonly number[];
-        setGame: (game: GameState) => void;
-        startNew: () => void;
-        /** Go back to the previous game, if there is one. */
-        restore: (() => void) | undefined;
-    }
-> = ({lexicon, game, scores, setGame, startNew, restore}) => {
+const Game: FC<{
+    session: Session;
+    /** How the game is going. */
+    status: string;
+    /** The fewest moves of any win like this one, if there has been one. */
+    best: number | undefined;
+    setGame: (game: GameState) => void;
+    startNew: () => void;
+    onUndo: (() => void) | undefined;
+}> = ({session: {lexicon, game}, status, best, setGame, startNew, onUndo}) => {
     const {solution, words, outcome} = game;
     const isWord = (word: string) => lexicon.checkWord(word);
     const solved = isSolved(game, isWord);
-    // Shuffles of this game are undone before going back to the previous one.
-    const onUndo = canUndo(game) ? () => setGame(undo(game)) : restore;
 
     useEffect(() => {
         console.log(solution.join("\n"));
@@ -126,7 +51,7 @@ const Game: FC<
                 onSwap={(a, b) => setGame(swap(game, a, b))}
             />
             <div className="status" role="status">
-                {statusOf(game, scores)}
+                {status}
                 {!solved && (
                     <span className="visually-hidden">
                         {" "}
@@ -134,7 +59,7 @@ const Game: FC<
                     </span>
                 )}
             </div>
-            <div className="best">{scores[0] !== undefined && `Best: ${countMoves(scores[0])}`}</div>
+            <div className="best">{best !== undefined && `Best: ${countMoves(best)}`}</div>
             <div className="actions">
                 <button onClick={startNew}>New Game</button>
                 <button disabled={!onUndo} onClick={onUndo}>
@@ -169,13 +94,13 @@ export const Games: FC = () => {
                 if (isCurrent) {
                     setSession(current => {
                         if (!current) {
-                            return {...resume(lexicon, size), previous: undefined};
+                            return openSession(lexicon, size, loadGame(lexicon));
                         }
                         // Undo restores a game along with its lexicon and size, so don't start one over it.
                         if (current.lexicon.handle === lexiconHandle && current.size === size) {
                             return current;
                         }
-                        return startAfter(current, play(lexicon, size));
+                        return startNext(current, lexicon, size);
                     });
                     lexicons.tryUpdateDefault(lexicon);
                 }
@@ -192,42 +117,42 @@ export const Games: FC = () => {
         };
     }, [lexiconHandle, size, numRetries]);
 
-    function setGame(current: Session, next: GameState) {
-        const game = checked(current.lexicon, next);
+    function setGame(current: Session, game: GameState) {
+        const next = continueGame(current, game);
         if (!current.game.outcome) {
-            const finished = finishedGame(current.lexicon.name, game, Date.now());
+            const finished = finishedGame(next.lexicon.name, next.game, Date.now());
             if (finished) {
                 setHistory(addToHistory(finished));
             }
         }
-        // The first swap drops the previous game, but shuffles don't.
-        const isSwap = game.steps.length > current.game.steps.length && game.steps.at(-1)?.swap !== undefined;
-        const previous = isSwap ? undefined : current.previous;
-        setSession({...current, game, previous});
+        setSession(next);
     }
 
-    function restore(previous: Playing) {
-        const {lexicon, size} = previous;
-        setSession({...previous, previous: undefined});
-        setLexiconHandle(lexicons.tryGet(lexicon.name));
-        setFailed(false);
-        setSize(size);
-        saveSize(size);
-        lexicons.tryUpdateDefault(lexicon);
+    function undoTo(current: Session, undone: Session) {
+        setSession(undone);
+        if (!canUndo(current.game)) {
+            // It's the previous game, which can have another lexicon and size.
+            const {lexicon, size} = undone;
+            setLexiconHandle(lexicons.tryGet(lexicon.name));
+            setFailed(false);
+            setSize(size);
+            saveSize(size);
+            lexicons.tryUpdateDefault(lexicon);
+        }
     }
 
-    const previous = session?.previous;
+    const undone = session && undoSession(session);
 
     return (
         <>
             {session && (
                 <Game
-                    lexicon={session.lexicon}
-                    game={session.game}
-                    scores={winningScores(history, session.lexicon.name, session.game.words.length)}
+                    session={session}
+                    status={statusOf(session, history)}
+                    best={bestScore(session, history)}
                     setGame={game => setGame(session, game)}
-                    startNew={() => setSession(startAfter(session, play(session.lexicon, size)))}
-                    restore={previous && (() => restore(previous))}
+                    startNew={() => setSession(startNext(session, session.lexicon, size))}
+                    onUndo={undone && (() => undoTo(session, undone))}
                 />
             )}
             {loading && !failed && <div role="status">Loading...</div>}

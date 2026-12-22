@@ -1,20 +1,5 @@
 import {expect, test} from "bun:test";
-import {Lexicon, type LexiconMetadata, LexiconMetadataImpl} from "./lexicon";
-import type {LexiconHandle} from "./lexicons";
-
-class TestHandle extends LexiconMetadataImpl<LexiconMetadata> implements LexiconHandle {
-    getCachedPromise(): undefined {}
-
-    getCached(): undefined {}
-
-    get(): never {
-        throw new Error("the tests make their lexicons directly");
-    }
-}
-
-function lexiconOf(words: readonly string[]): Lexicon {
-    return new Lexicon(new TestHandle({name: "Test", size: {numWords: 0, numChars: 0, numBytes: 0}, hash: ""}), words);
-}
+import {lexiconOf} from "./testLexicon";
 
 test("words are checked in lowercase", () => {
     const lexicon = lexiconOf(["I", "at", "", "tea"]);

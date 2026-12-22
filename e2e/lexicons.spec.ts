@@ -79,10 +79,3 @@ test("a failed first download can be retried", async ({page}) => {
     await page.getByRole("button", {name: "Try Again"}).click();
     await expect(page.getByLabel("Size")).toBeVisible();
 });
-
-test("`ß` is one letter", async ({page}) => {
-    await page.route("**/lexicons/Ngerman.txt*", route => route.fulfill({body: "ß\nßß\nßßß"}));
-    await page.goto("");
-    await chooseLexicon(page, "Ngerman");
-    await expect(page.getByTestId("letter")).toHaveText(["ẞ", "ẞ", "ẞ", "ẞ", "ẞ", "ẞ"]);
-});

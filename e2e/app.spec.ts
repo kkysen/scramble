@@ -131,3 +131,11 @@ test("an app left open finds a new version when it's shown again, and a tap relo
     await expect(page).toHaveTitle("New Scramble");
     await expect(page.getByLabel("Size")).toBeVisible();
 });
+
+test("the browser finds a new version by itself when the page opens", async ({page, site}) => {
+    test.skip(!process.env["CI"], "Chromium waits seconds before it checks");
+    await open(page, site);
+    await site.update("New Scramble");
+    await page.reload();
+    await expect(page.getByText("New version available.")).toBeVisible();
+});
