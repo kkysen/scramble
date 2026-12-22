@@ -1,4 +1,5 @@
 import {type FC, useEffect, useMemo, useState} from "react";
+import {createPortal} from "react-dom";
 import {Board} from "./board";
 import {describeResult, describeStreak} from "./daily";
 import {AboutPar} from "./help";
@@ -156,9 +157,11 @@ function nextDealt(lexicon: Lexicon, size: number) {
 }
 
 export const Games: FC<{
+    /** Where to put what goes next to the modes. */
+    bar: HTMLElement | null;
     history: readonly FinishedGame[];
     setHistory: (history: readonly FinishedGame[]) => void;
-}> = ({history, setHistory}) => {
+}> = ({bar, history, setHistory}) => {
     const [lexiconHandle, setLexiconHandle] = useState(() => lexicons.default());
     const [size, setSize] = useState(savedSize);
     const [failed, setFailed] = useState(false);
@@ -228,11 +231,19 @@ export const Games: FC<{
 
     return (
         <>
-            {session && kindLexicon !== undefined && kindSize !== undefined && (
-                <LeaderboardButton
-                    shown={{kind: {lexicon: kindLexicon, size: kindSize}, isRanked: session.game.ranked !== undefined}}
-                />
-            )}
+            {bar &&
+                session &&
+                kindLexicon !== undefined &&
+                kindSize !== undefined &&
+                createPortal(
+                    <LeaderboardButton
+                        shown={{
+                            kind: {lexicon: kindLexicon, size: kindSize},
+                            isRanked: session.game.ranked !== undefined,
+                        }}
+                    />,
+                    bar,
+                )}
             {session && (
                 <Game
                     session={session}

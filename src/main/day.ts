@@ -28,6 +28,15 @@ export function describeDay(day: string): string {
     return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {dateStyle: "medium", timeZone: "UTC"});
 }
 
+/** The same without the year, for where there is little room. */
+export function describeDayBriefly(day: string): string {
+    return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+    });
+}
+
 /** How long until the player's next midnight, in milliseconds. */
 export function untilMidnight(date: Date): number {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime() - date.getTime();

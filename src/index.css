@@ -138,8 +138,22 @@ dialog li + li {
     margin-top: 0.4rem;
 }
 
+/* The modes, and what goes with the one being played. It only wraps on the narrowest phones. */
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
 .modes {
     display: flex;
+}
+
+/* as tall as the button next to them */
+.bar > .modes button {
+    min-height: 2.75rem;
 }
 
 .modes button {
@@ -161,15 +175,41 @@ dialog li + li {
 }
 
 .day {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
     color: var(--muted);
+}
+
+.day.brief {
+    display: none;
+}
+
+/* The year doesn't fit next to the buttons. */
+@media (width < 25.5rem) {
+    .day.full {
+        display: none;
+    }
+
+    .day.brief {
+        display: inline;
+    }
+}
+
+main {
+    /* the height of everything but the board */
+    --rest: 20.5rem;
+}
+
+/* Free play also has the lexicon and the size below the board. */
+main:has(> .options) {
+    --rest: 24.5rem;
 }
 
 .board {
     /* As large as fits the width, and leaves room for everything else in the height. */
-    --letter: min(4.5rem, (min(100vw, 40rem) - 1.5rem) / var(--size), max(1.75rem, (100dvh - 23rem) / var(--size)));
+    --letter: min(
+        4.5rem,
+        (min(100vw, 40rem) - 1.5rem) / var(--size),
+        max(1.75rem, (100dvh - var(--rest)) / var(--size))
+    );
 }
 
 .history {

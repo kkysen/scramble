@@ -1,6 +1,7 @@
 import {type FC, useEffect, useState} from "react";
+import {createPortal} from "react-dom";
 import {dailyLexiconName, streakOf} from "./daily";
-import {describeDay} from "./day";
+import {describeDay, describeDayBriefly} from "./day";
 import {Game} from "./game";
 import type {FinishedGame} from "./history";
 import {LeaderboardButton} from "./leaderboardDialog";
@@ -12,9 +13,11 @@ import {useSession} from "./useSession";
 import {useToday} from "./useToday";
 
 export const DailyPuzzle: FC<{
+    /** Where to put what goes next to the modes. */
+    bar: HTMLElement | null;
     history: readonly FinishedGame[];
     setHistory: (history: readonly FinishedGame[]) => void;
-}> = ({history, setHistory}) => {
+}> = ({bar, history, setHistory}) => {
     const today = useToday();
     // It stays the same after midnight, so that a game isn't taken away while it's played.
     const [day, setDay] = useState(today);
@@ -46,10 +49,15 @@ export const DailyPuzzle: FC<{
 
     return (
         <>
-            <div className="day">
-                {describeDay(day)}
-                <LeaderboardButton shown={{today: day}} />
-            </div>
+            {bar &&
+                createPortal(
+                    <>
+                        <span className="day full">{describeDay(day)}</span>
+                        <span className="day brief">{describeDayBriefly(day)}</span>
+                        <LeaderboardButton shown={{today: day}} />
+                    </>,
+                    bar,
+                )}
             {session && (
                 <Game
                     session={session}

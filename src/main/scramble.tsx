@@ -18,6 +18,8 @@ export const Scramble: FC = () => {
     const [mode, setMode] = useState(savedMode);
     // Any that couldn't be sent the last time.
     useEffect(() => void sendResults(), []);
+    // The one row above the board, which the mode being played adds to.
+    const [bar, setBar] = useState<HTMLElement | null>(null);
     const Play = mode === "daily" ? DailyPuzzle : Games;
     return (
         <main className={isChristmas(new Date()) ? "christmas" : undefined}>
@@ -26,21 +28,23 @@ export const Scramble: FC = () => {
                 <h1>Scramble</h1>
                 <Help />
             </header>
-            <div className="modes" role="group" aria-label="Mode">
-                {modes.map(e => (
-                    <button
-                        key={e.mode}
-                        aria-pressed={mode === e.mode}
-                        onClick={() => {
-                            saveMode(e.mode);
-                            setMode(e.mode);
-                        }}
-                    >
-                        {e.label}
-                    </button>
-                ))}
+            <div className="bar" ref={setBar}>
+                <div className="modes" role="group" aria-label="Mode">
+                    {modes.map(e => (
+                        <button
+                            key={e.mode}
+                            aria-pressed={mode === e.mode}
+                            onClick={() => {
+                                saveMode(e.mode);
+                                setMode(e.mode);
+                            }}
+                        >
+                            {e.label}
+                        </button>
+                    ))}
+                </div>
             </div>
-            <Play history={history} setHistory={setHistory} />
+            <Play bar={bar} history={history} setHistory={setHistory} />
         </main>
     );
 };

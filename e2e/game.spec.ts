@@ -175,4 +175,9 @@ test("everything fits the width of small screens", async ({page}) => {
         await expect(letters).toHaveCount((size * (size + 1)) / 2);
         await expectToFit();
     }
+    // At size 5, choosing another size doesn't take scrolling, even with a phone browser's toolbars.
+    await page.setViewportSize({width: 384, height: 660});
+    await page.getByLabel("Size").selectOption("5");
+    await expect(letters).toHaveCount(15);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(660);
 });
