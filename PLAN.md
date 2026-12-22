@@ -5,7 +5,6 @@ Items marked "undecided" are proposals that still need a decision.
 
 ## 1. Gameplay
 
-- [ ] Hints.
 - [ ] Undecided: use two word lists, a small one to pick the hidden words from,
       and a larger one to accept answers from.
       The hidden words stay familiar, and real words aren't rejected.
@@ -14,11 +13,24 @@ Items marked "undecided" are proposals that still need a decision.
 
 ## 2. Daily puzzle
 
-- [ ] The same board for everyone each day.
-- [ ] A result to share, and streaks.
-- [ ] Undecided: whether it becomes the main mode, with free play alongside it.
+- [ ] The same board for everyone each day, which opens by default, with free play alongside it.
+      It uses American English, and changes at each player's midnight.
+- [ ] Undecided: one puzzle a day, or one for each size, and which size.
+- [ ] Undecided: work out many days of boards ahead of time in GitHub Actions,
+      with their solution counts and fewest moves, so that no player has to.
+- [ ] A result to share, without spoilers.
+- [ ] Streaks, which giving up breaks.
 
-## 3. Lexicons
+## 3. Leaderboard
+
+- [ ] Each day's ranking, by fewest moves and then time, with streaks.
+- [ ] Global averages, next to your own.
+- [ ] Undecided: a Cloudflare Worker and its D1 database, on the free plan, which store as little as possible.
+      The Worker replays the moves to check a result, and then drops them.
+- [ ] Undecided: no accounts, only a name and a secret key made in the browser,
+      which moves to another device along with the exported games.
+
+## 4. Lexicons
 
 All the current lexicons stay for now, with English the first to improve.
 
@@ -29,11 +41,12 @@ All the current lexicons stay for now, with English the first to improve.
 
 ## Decided
 
+- No hints.
 - The best score is the fewest moves of any win, for each lexicon and size, and then the least time.
   Past games can be sorted by either, and shown for only one lexicon and size.
 - The average score is only of wins, and games given up on are counted separately.
 - Par is the fewest swaps from the first board to the hidden words, so it can be beaten with other words.
-- The number of solutions and the fewest possible moves show during the whole game, which is an acceptable hint.
+- The number of solutions and the fewest possible moves show during the whole game, as "Min", which gives away little enough.
   Both are worked out in the background, for up to a second, and then show what was found so far.
   If the fewest moves aren't certain by then, it looks for fewer for about two more seconds,
   and then shows a range, from what no solution can beat to the best one found.
