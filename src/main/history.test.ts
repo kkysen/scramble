@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {type FinishedGame, finishedGame, parseFinishedGame, winningScores} from "./history";
+import {type FinishedGame, finishedGame, parseFinishedGame, statsOf} from "./history";
 import {checkWin, giveUp, shuffleGame, startGame, swap} from "./rules";
 
 const started = startGame(["a", "at", "tea"]);
@@ -27,19 +27,23 @@ test("unfinished games, and ones that started solved, aren't kept", () => {
     expect(finishedGame("English", checkWin(started, isWord), 5)).toBeUndefined();
 });
 
-test("scores are only of wins with the same lexicon and size, best first", () => {
-    const win = (numMoves: number, lexicon = "English", solution = started.solution): FinishedGame => ({
+test("stats are only of games with the same lexicon and size, and scores only of wins", () => {
+    const win = (numMoves: number, time = 0, lexicon = "English", solution = started.solution): FinishedGame => ({
         endedAt: 5,
         lexicon,
-        outcome: {result: "won", numMoves, time: 0},
+        outcome: {result: "won", numMoves, time},
         solution,
         start: solution,
         end: solution,
     });
     const gaveUp: FinishedGame = {...win(1), outcome: {result: "gaveUp", numMoves: 1, time: 0}};
-    const history = [win(12), win(9), gaveUp, win(2, "French"), win(3, "English", ["a", "at"])];
-    expect(winningScores(history, "English", 3).map(score => score.numMoves)).toEqual([9, 12]);
-    expect(winningScores(history, "English", 4)).toEqual([]);
+    const history = [win(12, 1000), win(9, 4000), gaveUp, win(2, 0, "French"), win(3, 0, "English", ["a", "at"])];
+    const {numGames, wins, average} = statsOf(history, "English", 3);
+    expect(numGames).toBe(3);
+    expect(wins.map(score => score.numMoves)).toEqual([9, 12]);
+    expect(average).toEqual({numMoves: 10.5, time: 2500});
+    expect(statsOf(history, "English", 4)).toEqual({numGames: 0, wins: [], average: undefined});
+    expect(statsOf([gaveUp], "English", 3)).toEqual({numGames: 1, wins: [], average: undefined});
 });
 
 test("only valid finished games are read back", () => {

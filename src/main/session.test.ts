@@ -1,12 +1,12 @@
 import {expect, test} from "bun:test";
-import type {FinishedGame} from "./history";
+import {type FinishedGame, type Stats, statsOf} from "./history";
 import {type GameState, giveUp, shuffleGame, swap} from "./rules";
 import {
-    bestScore,
     continueGame,
     openSession,
     playedFor,
     type Session,
+    sessionStats,
     startNext,
     statusOf,
     undoSession,
@@ -39,6 +39,10 @@ const session: Session = {lexicon, size: 3, game, previous: undefined};
 
 function win(numMoves: number, {lexicon = "English", time = 0} = {}): FinishedGame {
     return {endedAt: 0, lexicon, outcome: {result: "won", numMoves, time}, solution, start: solution, end: solution};
+}
+
+function statsOfWins(...wins: readonly FinishedGame[]): Stats {
+    return statsOf(wins, "English", 3);
 }
 
 /** A session that has won in `numMoves`. */
@@ -94,32 +98,36 @@ test("only a swap drops the previous game", () => {
 });
 
 test("the status says how the game is going", () => {
-    const playing = (numMoves: number) => statusOf({...session, game: {...game, numMoves}}, []);
+    const playing = (numMoves: number) => statusOf({...session, game: {...game, numMoves}}, statsOfWins());
     expect(playing(0)).toBe("Swap letters until every row is a word.");
     expect(playing(1)).toBe("1 move");
     expect(playing(2)).toBe("2 moves");
-    expect(statusOf({...session, game: giveUp({...game, numMoves: 1})}, [])).toBe("Gave up in 1 move and 0:00");
+    expect(statusOf({...session, game: giveUp({...game, numMoves: 1})}, statsOfWins())).toBe(
+        "Gave up in 1 move and 0:00",
+    );
     // The moves after the end don't count.
     const later = won(3);
-    expect(statusOf({...later, game: {...later.game, numMoves: 7}}, [win(3)])).toBe("You won in 3 moves and 0:00!");
+    expect(statusOf({...later, game: {...later.game, numMoves: 7}}, statsOfWins(win(3)))).toBe(
+        "You won in 3 moves and 0:00!",
+    );
 });
 
 test("only a win that beats another one is a new best", () => {
     const newBest = "You won in 3 moves and 0:00! New best!";
-    expect(statusOf(won(3), [win(5), win(3)])).toBe(newBest);
+    expect(statusOf(won(3), statsOfWins(win(5), win(3)))).toBe(newBest);
     for (const earlier of [[], [win(3)], [win(2)], [win(5, {lexicon: "French"})]]) {
-        expect(statusOf(won(3), [...earlier, win(3)])).toBe("You won in 3 moves and 0:00!");
+        expect(statusOf(won(3), statsOfWins(...earlier, win(3)))).toBe("You won in 3 moves and 0:00!");
     }
 });
 
 test("time only breaks ties between the same number of moves, and by whole seconds", () => {
-    const status = (time: number) => statusOf(won(3, time), [win(3, {time: 5000}), win(3, {time})]);
+    const status = (time: number) => statusOf(won(3, time), statsOfWins(win(3, {time: 5000}), win(3, {time})));
     expect(status(4999)).toBe("You won in 3 moves and 0:04! New best!");
     expect(status(5999)).toBe("You won in 3 moves and 0:05!");
     expect(status(6000)).toBe("You won in 3 moves and 0:06!");
     const fast = win(4, {time: 1});
     const slow = win(3, {time: 60_000});
-    expect(bestScore(session, [fast, slow])).toEqual(slow.outcome);
+    expect(statsOfWins(fast, slow).wins).toEqual([slow.outcome, fast.outcome]);
 });
 
 test("time is only counted until the game ends", () => {
@@ -137,7 +145,8 @@ test("undo doesn't take back time, and the previous game goes on from its own", 
     expect(undone && undoSession(undone)?.game.time).toBe(0);
 });
 
-test("the best score is of the same lexicon and size", () => {
-    expect(bestScore(session, [])).toBeUndefined();
-    expect(bestScore(session, [win(5), win(3), win(1, {lexicon: "French"})])?.numMoves).toBe(3);
+test("the stats are of the same lexicon and size", () => {
+    expect(sessionStats(session, [])).toEqual({numGames: 0, wins: [], average: undefined});
+    const {wins} = sessionStats(session, [win(5), win(3), win(1, {lexicon: "French"})]);
+    expect(wins.map(win => win.numMoves)).toEqual([3, 5]);
 });

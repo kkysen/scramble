@@ -1,4 +1,4 @@
-import {type FinishedGame, winningScores} from "./history";
+import {type FinishedGame, type Stats, statsOf} from "./history";
 import type {Lexicon} from "./lexicon";
 import {
     addTime,
@@ -8,7 +8,6 @@ import {
     countMoves,
     describeScore,
     type GameState,
-    type Outcome,
     startGame,
     undo,
 } from "./rules";
@@ -77,20 +76,20 @@ export function undoSession(session: Session): Session | undefined {
     return session.previous && {...session.previous, previous: undefined};
 }
 
-/** The best score of any win like this game, if there has been one. */
-export function bestScore({lexicon, game}: Playing, history: readonly FinishedGame[]): Outcome | undefined {
-    return winningScores(history, lexicon.name, game.words.length)[0];
+/** How every game like this one went. */
+export function sessionStats({lexicon, game}: Playing, history: readonly FinishedGame[]): Stats {
+    return statsOf(history, lexicon.name, game.words.length);
 }
 
-/** How the game is going. `history` includes it once it ends. */
-export function statusOf({lexicon, game}: Playing, history: readonly FinishedGame[]): string {
+/** How the game is going. The wins of games like it include it once it ends. */
+export function statusOf({game}: Playing, {wins}: Stats): string {
     const {numMoves, outcome} = game;
     switch (outcome?.result) {
         case "gaveUp":
             return `Gave up in ${describeScore(outcome)}`;
         case "won": {
             // The first win has nothing to beat, and a tie doesn't beat it.
-            const [best, second] = winningScores(history, lexicon.name, game.words.length);
+            const [best, second] = wins;
             const isNewBest =
                 best !== undefined &&
                 second !== undefined &&

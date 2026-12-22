@@ -32,6 +32,7 @@ All the current lexicons stay for now, with English the first to improve.
 ## Decided
 
 - The best score is the fewest moves of any win, for each lexicon and size, and then the least time.
+- The average score is only of wins, and games given up on are counted separately.
 - The timer only runs while the game is shown, and Undo doesn't take time back.
 - Every game won or given up on is kept with its boards, in the browser only.
   The installed app asks the browser never to clear them, and otherwise only a button does.

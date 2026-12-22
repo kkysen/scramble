@@ -74,12 +74,26 @@ export function loadHistory(): FinishedGame[] {
     return parseHistory(loadRaw());
 }
 
-/** The scores of every win with a lexicon and size, best first. */
-export function winningScores(history: readonly FinishedGame[], lexicon: string, size: number): Outcome[] {
-    return history
-        .filter(game => game.outcome.result === "won" && game.lexicon === lexicon && game.solution.length === size)
-        .map(game => game.outcome)
-        .sort(compareScores);
+/** How every game with a lexicon and size went. */
+export interface Stats {
+    readonly numGames: number;
+    /** The scores of the wins, best first. */
+    readonly wins: readonly Outcome[];
+    /** The averages of the wins, if there are any. Giving up isn't a score, and doing it early would lower them. */
+    readonly average: {readonly numMoves: number; readonly time: number} | undefined;
+}
+
+export function statsOf(history: readonly FinishedGame[], lexicon: string, size: number): Stats {
+    const outcomes = history
+        .filter(game => game.lexicon === lexicon && game.solution.length === size)
+        .map(game => game.outcome);
+    const wins = outcomes.filter(outcome => outcome.result === "won").sort(compareScores);
+    const mean = (values: readonly number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+    const average =
+        wins.length === 0
+            ? undefined
+            : {numMoves: mean(wins.map(win => win.numMoves)), time: mean(wins.map(win => win.time))};
+    return {numGames: outcomes.length, wins, average};
 }
 
 /** Save another finished game, and return all of them. */

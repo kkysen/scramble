@@ -188,6 +188,8 @@ test("a win is the best score, and is kept with its boards", async () => {
     expect(board()).toBe("AATTEA");
     expect(status()).toBe("You won in 3 moves and 0:05!");
     expect(find(".best").textContent).toBe("Best: 3 moves and 0:05");
+    expect(find(".average").textContent).toBe("Average: 3 moves and 0:05");
+    expect(find(".won-of").textContent).toBe("Won 1 of 1");
     expect(document.querySelectorAll(".board.won")).toHaveLength(1);
     expect(button("Give Up").disabled).toBeTrue();
 
@@ -245,6 +247,8 @@ test("giving up shows the solution, and keeps the board it was given up on", asy
     await reopen();
     expect(board()).toBe("AATTEA");
     expect(status()).toBe("Gave up in 1 move and 0:00");
+    expect(document.querySelector(".average")).toBeNull();
+    expect(find(".won-of").textContent).toBe("Won 0 of 1");
 
     await click(button("Past games"));
     expect(find(".history summary").textContent).toStartWith("Gave up in 1 move and 0:00");

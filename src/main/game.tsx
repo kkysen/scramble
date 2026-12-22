@@ -1,28 +1,18 @@
 import {type FC, useEffect, useState} from "react";
 import {flushSync} from "react-dom";
 import {Board} from "./board";
-import {addToHistory, finishedGame, loadHistory} from "./history";
+import {addToHistory, finishedGame, loadHistory, type Stats} from "./history";
 import {lexicons} from "./lexicons";
-import {
-    canUndo,
-    describeScore,
-    type GameState,
-    giveUp,
-    isSolved,
-    type Outcome,
-    shuffleGame,
-    swap,
-    tapLetter,
-} from "./rules";
+import {canUndo, describeScore, type GameState, giveUp, isSolved, shuffleGame, swap, tapLetter} from "./rules";
 import {loadGame, saveGame} from "./savedGame";
 import {savedSize, saveSize} from "./savedSize";
 import {Select} from "./select";
 import {
-    bestScore,
     continueGame,
     openSession,
     playedFor,
     type Session,
+    sessionStats,
     startNext,
     statusOf,
     undoSession,
@@ -32,18 +22,22 @@ import {Timer} from "./timer";
 
 const Game: FC<{
     session: Session;
-    /** How the game is going. */
-    status: string;
-    /** The best score of any win like this one, if there has been one. */
-    best: Outcome | undefined;
+    /** Of every game like this one. */
+    stats: Stats;
     /** Has counted the time played since the game last changed. */
     stopwatch: Stopwatch;
     /** Go on to the next state of the game. */
     play: (move: (game: GameState) => GameState) => void;
     startNew: () => void;
     onUndo: (() => void) | undefined;
-}> = ({session: {lexicon, game}, status, best, stopwatch, play, startNew, onUndo}) => {
+}> = ({session, stats, stopwatch, play, startNew, onUndo}) => {
+    const {lexicon, game} = session;
     const {solution, words, outcome} = game;
+    const {
+        wins: [best],
+        average,
+        numGames,
+    } = stats;
     const isWord = (word: string) => lexicon.checkWord(word);
     const solved = isSolved(game, isWord);
 
@@ -76,7 +70,7 @@ const Game: FC<{
                 onSwap={(a, b) => play(game => swap(game, a, b))}
             />
             <div className="status" role="status">
-                {status}
+                {statusOf(session, stats)}
                 {!solved && (
                     <span className="visually-hidden">
                         {" "}
@@ -86,7 +80,15 @@ const Game: FC<{
             </div>
             <div className="stats">
                 <Timer time={outcome?.time ?? game.time} stopwatch={outcome ? undefined : stopwatch} />
+            </div>
+            <div className="stats">
                 {best && <span className="best">Best: {describeScore(best)}</span>}
+                {average && <span className="average">Average: {describeScore(average)}</span>}
+                {numGames > 0 && (
+                    <span className="won-of">
+                        Won {stats.wins.length} of {numGames}
+                    </span>
+                )}
             </div>
             <div className="actions">
                 <button onClick={startNew}>New Game</button>
@@ -204,8 +206,7 @@ export const Games: FC = () => {
             {session && (
                 <Game
                     session={session}
-                    status={statusOf(session, history)}
-                    best={bestScore(session, history)}
+                    stats={sessionStats(session, history)}
                     stopwatch={stopwatch}
                     play={move => play(session, move)}
                     startNew={() => setSession(startNext(playedFor(session, stopwatch.take()), session.lexicon, size))}

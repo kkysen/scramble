@@ -23,8 +23,9 @@ export function compareScores(a: Outcome, b: Outcome): number {
     return a.numMoves - b.numMoves || wholeSeconds(a.time) - wholeSeconds(b.time);
 }
 
-export function describeScore({numMoves, time}: Outcome): string {
-    return `${countMoves(numMoves)} and ${formatTime(time)}`;
+/** Averages have a fraction of a move, so they are rounded to a tenth. */
+export function describeScore({numMoves, time}: Pick<Outcome, "numMoves" | "time">): string {
+    return `${countMoves(Math.round(numMoves * 10) / 10)} and ${formatTime(time)}`;
 }
 
 export function countMoves(numMoves: number): string {
