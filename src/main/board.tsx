@@ -1,4 +1,5 @@
 import {type FC, useCallback, useEffect, useState} from "react";
+import {displayLetter, swapLetters} from "./letters";
 import type {ShuffledWords, WordChecker} from "./lexicon";
 
 const Letter: FC<{
@@ -57,9 +58,9 @@ const Word: FC<{
         alignContent: "center",
         fontWeight: isWord ? "bold" : "normal",
     }}>
-        {[...word.toUpperCase()].map((letter, i) => <Letter
+        {[...word].map((letter, i) => <Letter
             key={i}
-            letter={letter}
+            letter={displayLetter(letter)}
             selected={selectedIndex === i}
             setSelected={() => setSelectedIndex(i)}
             isWord={isWord}
@@ -122,17 +123,7 @@ export const Board: FC<{
             setWords({words, move: false, solved});
         } else {
             // one letter clicked on, so swap them now
-            const splitWords = words.map(word => [...word]);
-            const row = splitWords[i];
-            const selectedRow = splitWords[x];
-            if (!row || !selectedRow) {
-                throw new Error(`impossible`);
-            }
-            // A letter can be missing: `ß` is shown as two letters, `SS`.
-            const temp = row[j] ?? "";
-            row[j] = selectedRow[y] ?? "";
-            selectedRow[y] = temp;
-            setWords({words: splitWords.map(word => word.join("")), move: true});
+            setWords({words: swapLetters(words, {row: x, column: y}, {row: i, column: j}), move: true});
         }
     }
     
