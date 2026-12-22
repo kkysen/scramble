@@ -4,22 +4,19 @@ _default:
     just --list
 
 push *args:
-    git push "{{args}}"
+    git push {{args}}
 
 pull *args:
-    git push "{{args}}"
+    git pull {{args}}
 
-deploy:
-    npm run deploy
+script name *args:
+    bun "./scripts/{{name}}.mjs" {{args}}
 
-node script *args:
-    node "./scripts/{{script}}.mjs" {{args}}
+indexLexicons: (script "indexLexicons")
 
-indexLexicons: (node "indexLexicons")
+addLexicon name path: (script "addLexicon" name path)
 
-addLexicon name path: (node "addLexicon" name path)
-
-addLexicons *paths: (node "addLexicons" paths)
+addLexicons *paths: (script "addLexicons" paths)
 
 addAptLexicon fileName: (addLexicons "/usr/share/dict/" + fileName)
 

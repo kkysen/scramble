@@ -4,7 +4,6 @@
  */
 export function main(asyncMain) {
     return () => {
-        // eslint-disable-next-line
         const [_node, _script, ...args] = process.argv;
         (async () => {
             try {

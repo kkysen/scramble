@@ -1,5 +1,5 @@
-import {FC, useCallback, useEffect, useState} from "react";
-import {ShuffledWords, WordChecker} from "./lexicon";
+import {type FC, useCallback, useEffect, useState} from "react";
+import type {ShuffledWords, WordChecker} from "./lexicon";
 
 const Letter: FC<{
     letter: string;
@@ -84,6 +84,8 @@ export const Board: FC<{
     
     const initState = useCallback((isFirst: boolean) => {
         return {isFirst, x: -1, y: -1, words: shuffled, solved: check.words(shuffled), numMoves: 0};
+        // `shuffled` changes on every shuffle, and depending on it would then reset `numMoves`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [check]);
     
     const [{isFirst, x, y, words, solved, numMoves}, setState] = useState(initState(true));

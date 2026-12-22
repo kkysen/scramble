@@ -1,9 +1,9 @@
-import {FC, useEffect, useState} from "react";
+import {type FC, useEffect, useState} from "react";
 import {default as Dropdown} from "react-dropdown";
 import "react-dropdown/style.css";
-import {Board, SolutionProps} from "./board";
-import {Lexicon} from "./lexicon";
-import {LexiconHandle, lexicons} from "./lexicons";
+import {Board, type SolutionProps} from "./board";
+import type {Lexicon} from "./lexicon";
+import {type LexiconHandle, lexicons} from "./lexicons";
 
 interface GameOptions {
     lexicon: Lexicon;

@@ -1,54 +1,38 @@
 # Scramble
 
-[Play Here](https://kkysen.github.io/scramble.js/)
+[Play Here](https://kkysen.github.io/scramble/)
 
-# Getting Started with Create React App
+Scramble is a word game.
+Swap letters until every line of the board is a word.
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+It is built with [Bun](https://bun.com), [Vite](https://vite.dev), [React](https://react.dev), and TypeScript.
 
-## Available Scripts
+## Development
 
-In the project directory, you can run:
+Install [Bun](https://bun.com/docs/installation) 1.5 or later, then the dependencies:
 
-### `npm install --legacy-peer-deps`
+```sh
+bun install
+```
 
-We need `--legacy-peer-deps` now since CRA and everything is very old and outdated at this point.
+| Command           | What it does                                          |
+| ----------------- | ----------------------------------------------------- |
+| `bun run dev`     | Serve the app locally, and reload it on every edit    |
+| `bun run build`   | Build the app for production into `dist/`             |
+| `bun run preview` | Serve the production build in `dist/`                 |
+| `bun check`       | Type check                                            |
+| `bun lint`        | Lint                                                  |
+| `bun fmt`         | Format                                                |
 
-### `npm run start`
+The app is served under `/scramble/`, as on GitHub Pages.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+## Lexicons
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+The lexicons are the word lists in `public/lexicons/`.
+These [`just`](https://just.systems) recipes manage them:
 
-### `npm run test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
+- `just addLexicon <name> <path>` adds the word list at `<path>` as the lexicon `<name>`.
+- `just addAptLexicons` adds every word list in `/usr/share/dict/`.
+  `just installAptLexicons` installs those word lists on Debian and Ubuntu.
+- `just indexLexicons` regenerates `src/main/lexiconIndex.ts`.
+  Run it after adding a lexicon.

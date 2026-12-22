@@ -1,10 +1,10 @@
 import iterate from "iterare";
-import {IteratorWithOperators} from "iterare/lib/iterate";
+import type {IteratorWithOperators} from "iterare/lib/iterate";
 import {globals} from "./globals";
-import {browserLanguages, iso_lang_codes, IsoLangId, IsoLangName, toBaseIsoLang} from "./iso_lang_codes";
-import {Lexicon, LexiconMetadata, LexiconMetadataImpl, LexiconMetadataPlus} from "./lexicon";
-import {LexiconIndex, lexiconIndex} from "./lexiconIndex";
-import {MaybePromise} from "./maybePromise";
+import {browserLanguages, iso_lang_codes, type IsoLangId, type IsoLangName, toBaseIsoLang} from "./iso_lang_codes";
+import {Lexicon, type LexiconMetadata, LexiconMetadataImpl, type LexiconMetadataPlus} from "./lexicon";
+import {type LexiconIndex, lexiconIndex} from "./lexiconIndex";
+import type {MaybePromise} from "./maybePromise";
 
 export interface LexiconHandle<Metadata extends LexiconMetadata = LexiconMetadata> extends LexiconMetadataPlus<Metadata> {
     getCachedPromise(): MaybePromise<Lexicon<Metadata>> | undefined;
@@ -19,7 +19,7 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata> extends LexiconMetadat
     private lexicon: MaybePromise<Lexicon<Metadata>> | undefined = undefined;
     
     get url(): string {
-        return `${process.env.PUBLIC_URL}/lexicons/${this.name}.txt`;
+        return `${import.meta.env.BASE_URL}lexicons/${this.name}.txt`;
     }
     
     private async fetch(): Promise<Lexicon<Metadata>> {
@@ -85,7 +85,7 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
     }
     
     isName(name: string | number | symbol): name is keyof Index {
-        return this.handles.hasOwnProperty(name as keyof Index);
+        return Object.hasOwn(this.handles, name);
     }
     
     nameError(name: string): Error {

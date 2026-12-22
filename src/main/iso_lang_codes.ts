@@ -5903,7 +5903,7 @@ export type IsoLangName = keyof typeof iso_lang_codes.byName;
 export type IsoLang = typeof iso_lang_codes.byId[IsoLangId];
 
 export function toIsoLangId(id: string): IsoLangId | undefined {
-    if (iso_lang_codes.byId.hasOwnProperty(id)) {
+    if (Object.hasOwn(iso_lang_codes.byId, id)) {
         return id as IsoLangId;
     }
     const ids = Object.keys(iso_lang_codes.byId) as readonly IsoLangId[];

@@ -1,5 +1,5 @@
 import iterate from "iterare";
-import {IteratorWithOperators} from "iterare/lib/iterate";
+import type {IteratorWithOperators} from "iterare/lib/iterate";
 
 export interface Range {
     start?: number;

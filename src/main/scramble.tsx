@@ -1,4 +1,4 @@
-import {FC} from "react";
+import type {FC} from "react";
 import {Games} from "./game";
 
 export const Scramble: FC = () => {

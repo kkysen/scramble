@@ -1,7 +1,7 @@
 import fileSize from "filesize";
 import iterate from "iterare";
-import {IteratorWithOperators} from "iterare/lib/iterate";
-import {LexiconHandle} from "./lexicons";
+import type {IteratorWithOperators} from "iterare/lib/iterate";
+import type {LexiconHandle} from "./lexicons";
 import {range} from "./range";
 import {shuffledString} from "./shuffle";
 
@@ -68,7 +68,7 @@ export class Lexicon<Metadata extends LexiconMetadata = LexiconMetadata> extends
         this.rawWordsByLength = wordsByLength;
     }
     
-    toString(): string {
+    override toString(): string {
         return `${this.name} Lexicon (${this.words.size} words)`;
     }
     

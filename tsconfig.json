@@ -1,39 +1,22 @@
 {
     "compilerOptions": {
-        "target": "ES6",
-        "lib": [
-            "dom",
-            "dom.iterable",
-            "esnext"
-        ],
-        "allowJs": false,
-        "skipLibCheck": true,
-        "esModuleInterop": true,
-        "allowSyntheticDefaultImports": true,
-        "strict": true,
-        "forceConsistentCasingInFileNames": true,
-        "noFallthroughCasesInSwitch": true,
-        "module": "esnext",
-        "moduleResolution": "node",
-        "resolveJsonModule": true,
+        "target": "ESNext",
+        "lib": ["DOM", "DOM.Iterable", "ESNext"],
+        "types": ["vite/client"],
+        "module": "Preserve",
+        "moduleResolution": "bundler",
+        "moduleDetection": "force",
         "isolatedModules": true,
-        "noEmit": true,
+        "verbatimModuleSyntax": true,
         "jsx": "react-jsx",
-        "alwaysStrict": true,
-        "newLine": "lf",
-        "noImplicitAny": true,
-        "noImplicitThis": true,
-        "strictFunctionTypes": true,
-        "strictNullChecks": true,
-        "strictPropertyInitialization": true,
-        "strictBindCallApply": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "strict": true,
+        "noImplicitOverride": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
         "allowUnreachableCode": false,
-        "allowUnusedLabels": false,
-        "incremental": true,
-        "downlevelIteration": true,
-        "noImplicitReturns": true
+        "allowUnusedLabels": false
     },
-    "include": [
-        "src"
-    ]
+    "include": ["src", "vite.config.ts"]
 }

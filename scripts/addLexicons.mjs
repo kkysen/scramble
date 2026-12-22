@@ -2,7 +2,7 @@ import * as child_process from "child_process";
 import {promises as fsp} from "fs";
 import pathLib from "path";
 import {main} from "./run.mjs";
-import {kebabToTitleCase} from "./util";
+import {kebabToTitleCase} from "./util.mjs";
 
 
 /**
