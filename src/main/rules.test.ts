@@ -72,9 +72,9 @@ test("words that aren't in the solution win too", () => {
     expect(isSolved({...game, words: ["a", "at", "eat"]}, isWord)).toBeTrue();
 });
 
-test("shuffling keeps the moves and the solution, and drops the selection", () => {
+test("shuffling costs a move, keeps the solution, and drops the selection", () => {
     const shuffled = shuffleGame({...game, numMoves: 3, selected: {row: 0, column: 0}});
-    expect(shuffled).toMatchObject({solution: game.solution, selected: undefined, numMoves: 3});
+    expect(shuffled).toMatchObject({solution: game.solution, selected: undefined, numMoves: 4});
     expect(sortedLetters(shuffled.words)).toEqual(sortedLetters(game.solution));
 });
 
@@ -106,6 +106,7 @@ test("mid-game, only shuffles can be undone, one at a time", () => {
     expect(undo(swapped)).toBe(swapped);
     const once = shuffleGame(swapped);
     const twice = shuffleGame(once);
+    expect(twice.numMoves).toBe(3);
     expect(canUndo(twice)).toBeTrue();
     expect(undo(twice)).toEqual(once);
     expect(undo(undo(twice))).toEqual({...swapped, lastSwap: undefined});

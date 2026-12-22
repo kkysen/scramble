@@ -17,7 +17,8 @@ export const Help: FC = () => {
                         On a keyboard, move with the arrow keys, and pick letters with Enter or Space. Ctrl+Z is Undo.
                     </li>
                     <li>A row changes color once it's a word.</li>
-                    <li>Undo takes back a shuffle, or a new game before its first swap.</li>
+                    <li>A shuffle costs a move, like a swap does.</li>
+                    <li>Undo takes back a shuffle and its move, or a new game before its first swap.</li>
                     <li>Once a game ends, Undo steps back through all of it, but your score stays.</li>
                     <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
                 </ul>

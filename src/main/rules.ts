@@ -101,7 +101,7 @@ export function tapLetter(game: GameState, position: Position): GameState {
     return swap(game, selected, position);
 }
 
-/** Shuffle the letters again. The moves so far still count. */
+/** Shuffle the letters again, which costs a move, like a swap. */
 export function shuffleGame(game: GameState): GameState {
     return {
         ...game,
@@ -109,6 +109,7 @@ export function shuffleGame(game: GameState): GameState {
         selected: undefined,
         lastSwap: undefined,
         steps: withStep(game, undefined),
+        numMoves: game.numMoves + 1,
     };
 }
 

@@ -168,12 +168,12 @@ test("letters can be swapped with only the keyboard", async ({page}) => {
     await expect(letters.nth(5)).toHaveAttribute("aria-pressed", "false");
 });
 
-test("shuffling keeps the move count", async ({page}) => {
+test("shuffling costs a move", async ({page}) => {
     const letters = await openUnsolved(page);
     await letters.nth(0).click();
     await letters.nth(5).click();
     await page.getByRole("button", {name: "Shuffle"}).click();
-    await expect(page.getByRole("status")).toContainText(/1 move\b/);
+    await expect(page.getByRole("status")).toContainText(/2 moves\b/);
 });
 
 test("swapping the letters into words wins", async ({page}) => {
@@ -183,7 +183,7 @@ test("swapping the letters into words wins", async ({page}) => {
     await expect(page.getByRole("button", {name: "Give Up"})).toBeDisabled();
 });
 
-test("shuffles undo one by one, from the button and the keyboard, and keep the moves", async ({page}) => {
+test("shuffles undo one by one, from the button and the keyboard, and give their moves back", async ({page}) => {
     const letters = await openUnsolved(page);
     // Swapping the two in the second row can't solve it, since the first is still T.
     await swapLetters(letters, 1, 2);
@@ -196,10 +196,10 @@ test("shuffles undo one by one, from the button and the keyboard, and keep the m
         await undo();
         await expect(letters).toHaveText(boards[1 - i] ?? []);
     }
-    // A shuffle can end the game by chance, and then everything can be undone.
+    // A shuffle can end the game by chance, and then its score stays, and everything can be undone.
     const status = page.getByRole("status");
-    await expect(status).toContainText(/1 move\b/);
     if (!(await status.innerText()).includes("won")) {
+        await expect(status).toContainText(/1 move\b/);
         await expect(page.getByRole("button", {name: "Undo"})).toBeDisabled();
     }
 });
@@ -304,7 +304,7 @@ test("a game goes on after a reload, and its shuffles can still be undone", asyn
     const after = await shuffle(page);
     await page.reload();
     await expect(letters).toHaveText(after);
-    await expect(page.getByRole("status")).toContainText(/1 move\b/);
+    await expect(page.getByRole("status")).toContainText(/2 moves\b/);
     await page.getByRole("button", {name: "Undo"}).click();
     await expect(letters).toHaveText(before);
 });

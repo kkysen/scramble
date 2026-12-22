@@ -36,4 +36,5 @@ All the current lexicons stay for now, with English the first to improve.
 - Boards that start solved are fine.
 - Solved rows are red on green in December, for Christmas, and easier to read the rest of the year.
 - Mid-game, Undo only takes back shuffles, or goes back to the previous game before the new one's first swap.
+  A shuffle costs a move, and undoing it gives the move back.
   Once a game ends, its score is locked, and Undo steps back through all of it, including giving up.

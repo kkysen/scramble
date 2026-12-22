@@ -183,8 +183,9 @@ export const Games: FC = () => {
 
     function setGame(current: Session, next: GameState) {
         const game = checked(current.lexicon, next);
-        // The first swap drops the previous game.
-        const previous = game.numMoves > current.game.numMoves ? undefined : current.previous;
+        // The first swap drops the previous game, but shuffles don't.
+        const isSwap = game.steps.length > current.game.steps.length && game.steps.at(-1)?.swap !== undefined;
+        const previous = isSwap ? undefined : current.previous;
         setSession({...current, game, previous});
     }
 
