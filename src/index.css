@@ -6,3 +6,16 @@ body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
+
+select {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 2px;
+    background-color: white;
+    color: #333;
+    font: inherit;
+    text-align: center;
+    text-align-last: center;
+}

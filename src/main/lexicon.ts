@@ -1,6 +1,4 @@
-import fileSize from "filesize";
-import iterate from "iterare";
-import type {IteratorWithOperators} from "iterare/lib/iterate";
+import {fileSize} from "./fileSize";
 import type {LexiconHandle} from "./lexicons";
 import {range} from "./range";
 import {shuffledString} from "./shuffle";
@@ -49,22 +47,25 @@ export class LexiconMetadataImpl<Metadata extends LexiconMetadata> implements Le
 export class Lexicon<Metadata extends LexiconMetadata = LexiconMetadata> extends LexiconMetadataImpl<Metadata> {
     readonly handle: LexiconHandle<Metadata>;
     private readonly words: ReadonlySet<string>;
-    private readonly rawWordsByLength: readonly ReadonlyArray<string>[];
+    private readonly rawWordsByLength: readonly (readonly string[] | undefined)[];
     
     constructor(handle: LexiconHandle<Metadata>, words: Iterable<string>) {
         super(handle.metadata);
         this.handle = handle;
-        this.words = iterate(words)
-            .filter(s => s.length > 0)
-            .map(s => s.toLowerCase())
-            .toSet();
-        const maxLength = iterate(this.words).map(e => e.length).reduce(Math.max);
-        const wordsByLength: string[][] = range({stop: maxLength + 1})
-            .map(() => [] as string[])
-            .toArray();
-        for (const word of this.words) {
-            wordsByLength[word.length].push(word);
+        const wordSet = new Set<string>();
+        for (const word of words) {
+            if (word.length > 0) {
+                wordSet.add(word.toLowerCase());
+            }
         }
+        if (wordSet.size === 0) {
+            throw new TypeError(`${handle} has no words`);
+        }
+        const wordsByLength: (string[] | undefined)[] = [];
+        for (const word of wordSet) {
+            (wordsByLength[word.length] ??= []).push(word);
+        }
+        this.words = wordSet;
         this.rawWordsByLength = wordsByLength;
     }
     
@@ -84,17 +85,17 @@ export class Lexicon<Metadata extends LexiconMetadata = LexiconMetadata> extends
         return this.rawWordsByLength.length;
     }
     
-    private lengthRange(): IteratorWithOperators<number> {
+    private lengthRange(): number[] {
         return range({start: 1, stop: this.maxLengthBound()});
     }
     
-    lengths(): IteratorWithOperators<number> {
+    lengths(): number[] {
         return this
             .lengthRange()
             .filter(length => this.hasLength(length));
     }
     
-    consecutiveLengths(): IteratorWithOperators<number> {
+    consecutiveLengths(): number[] {
         const onePastMaxLength = this
                 .lengthRange()
                 .find(length => !this.hasLength(length))
@@ -125,13 +126,13 @@ export class Lexicon<Metadata extends LexiconMetadata = LexiconMetadata> extends
         return words[(Math.random() * words.length) | 0];
     }
     
-    randomWords(size: number): IteratorWithOperators<string> {
+    randomWords(size: number): string[] {
         return range({stop: size})
             .map(i => this.randomWord(i + 1));
     }
     
     randomShuffledWords(size: number): ShuffledWords {
-        return new ShuffledWords(this.randomWords(size).toArray());
+        return new ShuffledWords(this.randomWords(size));
     }
     
 }

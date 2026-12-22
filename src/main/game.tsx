@@ -1,9 +1,8 @@
 import {type FC, useEffect, useState} from "react";
-import {default as Dropdown} from "react-dropdown";
-import "react-dropdown/style.css";
 import {Board, type SolutionProps} from "./board";
 import type {Lexicon} from "./lexicon";
 import {type LexiconHandle, lexicons} from "./lexicons";
+import {Select} from "./select";
 
 interface GameOptions {
     lexicon: Lexicon;
@@ -97,20 +96,18 @@ const NewGameChooser: FC<{
             {`Play${starting.again ? " Again" : ""}!`}
         </button>
         <br/>
-        <label>Lexicon</label>
-        <Dropdown
-            options={lexicons.iter().map(e => ({value: e.name, label: e.label()})).toArray()}
+        <Select
+            label="Lexicon"
+            options={[...lexicons].map(e => ({value: e.name, label: e.label()}))}
             value={lexiconHandle.name}
-            onChange={e => setLexiconHandle(lexicons.tryGet(e.value))}
+            onChange={name => setLexiconHandle(lexicons.tryGet(name))}
         />
-        {lexicon && <>
-            <label>Size</label>
-            <Dropdown
-                options={lexicon.consecutiveLengths().map(e => e.toString()).toArray()}
-                value={size?.toString()}
-                onChange={e => setSize(parseInt(e.value))}
-            />
-        </>}
+        {lexicon && <Select
+            label="Size"
+            options={lexicon.consecutiveLengths().map(e => ({value: `${e}`, label: `${e}`}))}
+            value={size?.toString()}
+            onChange={size => setSize(parseInt(size))}
+        />}
     </div>;
 };
 

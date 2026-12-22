@@ -2,6 +2,7 @@
     "name": "scramble",
     "version": "1.0.1",
     "private": true,
+    "type": "module",
     "description": "The Scramble Game",
     "author": "Khyber Sen",
     "homepage": "https://kkysen.github.io/scramble/",
@@ -19,12 +20,8 @@
         "preview": "vite preview"
     },
     "dependencies": {
-        "filesize": "^6.1.0",
-        "iterare": "^1.2.1",
         "react": "^19.3.1",
-        "react-dom": "^19.3.1",
-        "react-dropdown": "^1.9.0",
-        "web-vitals": "^0.2.4"
+        "react-dom": "^19.3.1"
     },
     "devDependencies": {
         "@types/react": "^19.3.4",

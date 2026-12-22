@@ -1,13 +1,12 @@
 import {promises as fsp} from "fs";
-import {iterate} from "iterare";
 import * as pathLib from "path";
 import {main} from "./run.mjs";
 import {capitalize} from "./util.mjs";
 
 async function indexLexicons() {
     const dir = "./public/lexicons";
-    const paths = await fsp.readdir(dir);
-    const promises = iterate(paths)
+    const paths = (await fsp.readdir(dir)).sort();
+    const promises = paths
         .map(fileName => {
             const {name, ext} = pathLib.parse(fileName);
             return {fileName, name, ext};
@@ -19,7 +18,7 @@ async function indexLexicons() {
             const words = string.split("\n").filter(s => s.length > 0);
             
             const numWords = words.length;
-            const numChars = iterate(words).map(e => e.length).reduce((a, b) => a + b, 0);
+            const numChars = words.reduce((sum, word) => sum + word.length, 0);
             const numBytes = bytes.length;
             
             return {

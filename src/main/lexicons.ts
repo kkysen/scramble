@@ -1,5 +1,3 @@
-import iterate from "iterare";
-import type {IteratorWithOperators} from "iterare/lib/iterate";
 import {globals} from "./globals";
 import {browserLanguages, iso_lang_codes, type IsoLangId, type IsoLangName, toBaseIsoLang} from "./iso_lang_codes";
 import {Lexicon, type LexiconMetadata, LexiconMetadataImpl, type LexiconMetadataPlus} from "./lexicon";
@@ -80,16 +78,12 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
         return handles[Symbol.iterator]();
     }
     
-    iter(): IteratorWithOperators<LexiconHandle<Index[keyof Index]>> {
-        return iterate(this);
-    }
-    
     isName(name: string | number | symbol): name is keyof Index {
         return Object.hasOwn(this.handles, name);
     }
     
     nameError(name: string): Error {
-        const names = this.iter().map(e => e.name);
+        const names = [...this].map(e => e.name);
         return new Error(`the Lexicon ${name} doesn't exist in {${names.join(", ")}}`);
     }
     
@@ -105,7 +99,7 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
         if (defaultName !== null && this.isName(defaultName)) {
             return defaultName;
         } else {
-            return this.iter().map(e => e.name).find(() => true)!;
+            return [...this].map(e => e.name).find(() => true)!;
         }
     }
     
@@ -222,7 +216,7 @@ const langCodeToLexiconName = ((): (langId: IsoLangId) => keyof LexiconIndex | u
     };
 })();
 
-const defaultName: keyof LexiconIndex = iterate(browserLanguages)
+const defaultName: keyof LexiconIndex = browserLanguages
         .map(langCodeToLexiconName)
         .find(name => name !== undefined)
     ?? "American English";
