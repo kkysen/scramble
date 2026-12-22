@@ -23,7 +23,7 @@ jobs:
             - run: bun check --build
             - run: bun lint --max-warnings 0
             - run: bun fmt --check
-            - run: bun test
+            - run: bun run test
             - run: bun run build
             - run: bunx playwright install --with-deps --only-shell chromium firefox webkit
             # This tests the same build that is deployed.

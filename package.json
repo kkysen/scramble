@@ -18,6 +18,7 @@
         "dev": "vite",
         "build": "vite build",
         "preview": "vite preview",
+        "test": "bun test --isolate",
         "test:e2e": "bun run build && playwright test --project chromium",
         "test:e2e:all": "bun run build && playwright test"
     },

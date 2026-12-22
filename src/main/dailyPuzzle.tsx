@@ -3,6 +3,7 @@ import {dailyLexiconName, streakOf} from "./daily";
 import {describeDay} from "./day";
 import {Game} from "./game";
 import type {FinishedGame} from "./history";
+import {LeaderboardButton} from "./leaderboardDialog";
 import {lexicons} from "./lexicons";
 import {LoadFailed} from "./loadFailed";
 import {loadDaily} from "./savedGame";
@@ -45,7 +46,10 @@ export const DailyPuzzle: FC<{
 
     return (
         <>
-            <div className="day">{describeDay(day)}</div>
+            <div className="day">
+                {describeDay(day)}
+                <LeaderboardButton today={day} />
+            </div>
             {session && (
                 <Game
                     session={session}

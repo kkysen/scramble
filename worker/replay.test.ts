@@ -1,8 +1,9 @@
 import {expect, test} from "bun:test";
 import {dailyLexiconName} from "../src/main/daily";
+import type {Move} from "../src/main/submission";
 import {ApiError} from "./apiError";
 import {windowLength} from "./dailyWindow";
-import {checkSubmission, maxMoves, type Move, parseSubmission} from "./replay";
+import {checkSubmission, maxMoves, parseSubmission} from "./replay";
 import {winningMoves} from "./testMoves";
 import {dailyLexicon} from "./words";
 

@@ -47,6 +47,10 @@ export const Help: FC = () => {
                         to keep your streak. Giving up breaks it. In free play, you can play as many games as you like.
                     </li>
                     <li>
+                        The leaderboard ranks each daily puzzle by fewest moves, and then fastest time. Nothing about
+                        you is sent to it unless you join.
+                    </li>
+                    <li>
                         The clock button shows your past games and their boards, which are kept in this browser. You can
                         sort them by fewest moves or fastest time, and export them to a file to import on another
                         device.

@@ -5,8 +5,10 @@ import {GlobalRegistrator} from "@happy-dom/global-registrator";
 import {answersTo} from "./answers";
 import type {Puzzle} from "./solver";
 
-// The simulated page replaces it with one that checks origins and connects for real.
+// The simulated page replaces them with ones that check origins and connect for real.
 const RealResponse = Response;
+const RealRequest = Request;
+const RealHeaders = Headers;
 
 GlobalRegistrator.register({
     url: "http://localhost/scramble/",
@@ -28,7 +30,19 @@ export function serveLexicon(name: string, answer: Answer) {
 
 serveLexicon("American English", ["a", "at", "tea"]);
 
-async function fakeFetch(url: string): Promise<Response> {
+type Api = (request: Request) => Promise<Response>;
+
+let api: {readonly origin: string; readonly answer: Api} | undefined;
+
+/** Answer every request to `origin`. */
+export function serveApi(origin: string, answer: Api) {
+    api = {origin, answer};
+}
+
+async function fakeFetch(url: string, init?: RequestInit): Promise<Response> {
+    if (api && url.startsWith(`${api.origin}/`)) {
+        return api.answer(new RealRequest(url, init));
+    }
     const name = /\/lexicons\/(.*)\.txt/.exec(decodeURIComponent(url))?.[1] ?? "";
     const answer = await answers.get(name);
     if (answer === undefined) {
@@ -60,6 +74,9 @@ Object.assign(globalThis, {
     Worker: FakeWorker,
     IS_REACT_ACT_ENVIRONMENT: true,
     fetch: fakeFetch,
+    Request: RealRequest,
+    Response: RealResponse,
+    Headers: RealHeaders,
     caches: {open: async () => noCache},
 });
 

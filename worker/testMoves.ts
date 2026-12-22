@@ -1,7 +1,7 @@
 import {dailyGame, shuffleDaily} from "../src/main/daily";
 import type {Position} from "../src/main/letters";
 import {type GameState, isSolved, swap} from "../src/main/rules";
-import type {Move} from "./replay";
+import type {Move} from "../src/main/submission";
 import {dailyLexicon} from "./words";
 
 function isWon(game: GameState): boolean {

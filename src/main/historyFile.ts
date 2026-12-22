@@ -1,11 +1,16 @@
 import {addAllToHistory, type FinishedGame, parseFinishedGame} from "./history";
 import {packGame, unpackGame} from "./historyPacking";
+import {loadPlayer, type OwnPlayer, parsePlayer, savePlayer} from "./leaderboard";
 import {isObject} from "./savedGame";
 
-/** The text of a file of past games that people can read too, with one on each line. */
-export function exportGames(games: readonly FinishedGame[]): string {
+/**
+ * The text of a file of past games that people can read too, with one on each line.
+ * With the leaderboard's `player`, whoever has the file can play as them.
+ */
+export function exportGames(games: readonly FinishedGame[], player?: OwnPlayer): string {
     const lines = games.map(game => JSON.stringify({...game, endedAt: new Date(game.endedAt).toISOString()}));
-    return `{"games": [\n${lines.join(",\n")}\n]}\n`;
+    const playerLine = player ? `"player": ${JSON.stringify(player)},\n` : "";
+    return `{${playerLine}"games": [\n${lines.join(",\n")}\n]}\n`;
 }
 
 /** An exported file is compressed, since a game is mostly the same text as the others. */
@@ -31,7 +36,7 @@ export async function readText(file: Blob): Promise<string | undefined> {
 }
 
 /** The games in an exported file, and how many of them can't be read, or nothing if it isn't such a file. */
-export function parseExport(text: string): {games: FinishedGame[]; numUnread: number} | undefined {
+export function parseExport(text: string): {games: FinishedGame[]; numUnread: number; player?: OwnPlayer} | undefined {
     let file: unknown;
     try {
         file = JSON.parse(text);
@@ -43,7 +48,8 @@ export function parseExport(text: string): {games: FinishedGame[]; numUnread: nu
     }
     const values: readonly unknown[] = file["games"];
     const games = values.map(parseExportedGame).filter(game => game !== undefined);
-    return {games, numUnread: values.length - games.length};
+    const player = parsePlayer(file["player"]);
+    return {games, numUnread: values.length - games.length, ...(player && {player})};
 }
 
 function parseExportedGame(value: unknown): FinishedGame | undefined {
@@ -60,6 +66,18 @@ export interface Imported {
     readonly games?: readonly FinishedGame[];
     /** What happened, to tell the player. */
     readonly message: string;
+}
+
+/** Go on as the leaderboard's player of the file, unless this browser already has another. Returns what to say. */
+function importPlayer(player: OwnPlayer | undefined): string | undefined {
+    const current = loadPlayer();
+    if (!player || current?.id === player.id) {
+        return undefined;
+    }
+    if (current) {
+        return "This browser is already on the leaderboard as someone else, so it stays that way.";
+    }
+    return savePlayer(player) ? "You're on the leaderboard here too." : undefined;
 }
 
 /** Add the games of an exported file that aren't here yet. */
@@ -79,6 +97,7 @@ export async function importGames(exported: Blob): Promise<Imported> {
         `Added ${numAdded} ${numAdded === 1 ? "game" : "games"}.`,
         numKnown > 0 && `${numKnown} ${numKnown === 1 ? "was" : "were"} already here.`,
         file.numUnread > 0 && `${file.numUnread} couldn't be read.`,
+        importPlayer(file.player),
     ]
         .filter(Boolean)
         .join(" ");

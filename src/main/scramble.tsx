@@ -1,9 +1,10 @@
-import {type FC, useState} from "react";
+import {type FC, useEffect, useState} from "react";
 import {DailyPuzzle} from "./dailyPuzzle";
 import {Games} from "./game";
 import {Help} from "./help";
 import {type FinishedGame, loadHistory} from "./history";
 import {History} from "./historyDialog";
+import {sendResults} from "./leaderboard";
 import {type Mode, savedMode, saveMode} from "./savedMode";
 import {isChristmas} from "./season";
 
@@ -15,6 +16,8 @@ const modes: readonly {readonly mode: Mode; readonly label: string}[] = [
 export const Scramble: FC = () => {
     const [history, setHistory] = useState<readonly FinishedGame[]>(loadHistory);
     const [mode, setMode] = useState(savedMode);
+    // Any that couldn't be sent the last time.
+    useEffect(() => void sendResults(), []);
     const Play = mode === "daily" ? DailyPuzzle : Games;
     return (
         <main className={isChristmas(new Date()) ? "christmas" : undefined}>

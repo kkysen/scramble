@@ -161,12 +161,15 @@ dialog li + li {
 }
 
 .day {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     color: var(--muted);
 }
 
 .board {
     /* As large as fits the width, and leaves room for everything else in the height. */
-    --letter: min(4.5rem, (min(100vw, 40rem) - 1.5rem) / var(--size), max(1.75rem, (100dvh - 21.75rem) / var(--size)));
+    --letter: min(4.5rem, (min(100vw, 40rem) - 1.5rem) / var(--size), max(1.75rem, (100dvh - 23rem) / var(--size)));
 }
 
 .history {
@@ -206,6 +209,67 @@ dialog li + li {
     justify-content: center;
     gap: 0.5rem;
     margin-top: 0.75rem;
+}
+
+.with-player {
+    display: block;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+.leaderboard table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.leaderboard th,
+.leaderboard td {
+    padding: 0.4rem 0.25rem;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+}
+
+.leaderboard :is(th, td):nth-child(2) {
+    width: 100%;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.leaderboard .own {
+    background-color: var(--control);
+    font-weight: bold;
+}
+
+.days {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin: 0.5rem 0;
+}
+
+.leaderboard .name {
+    position: static;
+    display: flex;
+    gap: 0.5rem;
+    padding: 0;
+}
+
+.name input {
+    flex: 1;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 0.6rem;
+    background-color: var(--background);
+    color: var(--text);
+    /* iOS zooms in on anything smaller */
+    font: inherit;
+    font-size: 1rem;
 }
 
 /* Close stays in reach, however many games there are. */

@@ -1,23 +1,13 @@
 import {dailyGame, shuffleDaily} from "../src/main/daily";
 import type {Position} from "../src/main/letters";
 import {type GameState, isSolved, type Outcome, swap} from "../src/main/rules";
+import type {Move, Submission} from "../src/main/submission";
 import {ApiError} from "./apiError";
 import {windowLength} from "./dailyWindow";
 import {dailyLexicon} from "./words";
 
 /** More could take longer than the 10 ms of CPU time that a request gets on the free plan. */
 export const maxMoves = 500;
-
-/** A swap of two letters, or a shuffle. */
-export type Move = readonly [Position, Position] | "shuffle";
-
-export interface Submission {
-    readonly result: Outcome["result"];
-    /** In milliseconds. */
-    readonly time: number;
-    /** Every move that wasn't undone, oldest first. */
-    readonly moves: readonly Move[];
-}
 
 function invalid(message: string): ApiError {
     return new ApiError(400, "invalidResult", message);

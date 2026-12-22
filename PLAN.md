@@ -13,12 +13,8 @@ Items marked "undecided" are proposals that still need a decision.
 
 ## 2. Leaderboard
 
-- [ ] Each day's ranking, by fewest moves and then time, with streaks.
-- [ ] Global averages, next to your own.
-- [ ] A Cloudflare Worker and its D1 database, on the free plan, which store as little as possible.
-      The Worker replays the moves to check a result, and then drops them.
-- [ ] No accounts, only a name and a secret key made in the browser,
-      which moves to another device along with the exported games.
+- [ ] Put the Worker and its database online.
+- [ ] Undecided: deploy the Worker from GitHub Actions, along with the site, so that their lexicons always match.
 
 ## 3. Lexicons
 
@@ -39,6 +35,15 @@ All the current lexicons stay for now, with English the first to improve.
   and its shuffles are the same for everyone too, so that no one is luckier.
 - A streak is of daily puzzles won on days in a row. Giving up or missing a day breaks it.
   Only the first result of each day counts.
+- The leaderboard ranks each daily puzzle by fewest moves and then time, and every result is kept.
+  It is a Cloudflare Worker, in `worker/`, and its D1 database, on the free plan.
+  The Worker plays the moves again to check a result, and then drops them.
+  It can't tell a person from a solver, and can hardly check the time.
+- There are no accounts, only a name and a secret key, which can move to another device along with the exported games.
+  Nothing about a player is sent until they join, and leaving deletes everything of theirs.
+- Names aren't unique, and are case sensitive.
+  Players with the same name are numbered in the order they joined, and the first has no number.
+- The global counts and averages are only of players on the leaderboard. Giving up counts there, but isn't ranked.
 - A shared result has the moves, the time, and the streak, but none of the words.
 - The best score is the fewest moves of any win, for each lexicon and size, and then the least time.
   Past games can be sorted by either, and shown for only one lexicon and size.

@@ -2,6 +2,7 @@ import {type CSSProperties, type FC, useEffect, useRef, useState} from "react";
 import {describeDay} from "./day";
 import {type FinishedGame, type HistoryOrder, loadHistory, sortHistory} from "./history";
 import {compress, exportGames, importGames} from "./historyFile";
+import {loadPlayer} from "./leaderboard";
 import {displayLetter} from "./letters";
 import {isPersisted, persist} from "./persistence";
 import {describeScore} from "./rules";
@@ -111,6 +112,8 @@ const Transfer: FC<{canExport: boolean; onImport: (games: readonly FinishedGame[
 }) => {
     const input = useRef<HTMLInputElement>(null);
     const [message, setMessage] = useState("");
+    const [withPlayer, setWithPlayer] = useState(true);
+    const player = loadPlayer();
 
     async function importFile(file: File) {
         const imported = await importGames(file);
@@ -124,10 +127,13 @@ const Transfer: FC<{canExport: boolean; onImport: (games: readonly FinishedGame[
         <>
             <div className="transfer">
                 <button
-                    disabled={!canExport}
+                    disabled={!canExport && !player}
                     onClick={async () => {
                         const today = new Date().toISOString().slice(0, 10);
-                        download(`scramble-games-${today}.json.gz`, await compress(exportGames(loadHistory())));
+                        download(
+                            `scramble-games-${today}.json.gz`,
+                            await compress(exportGames(loadHistory(), withPlayer ? player : undefined)),
+                        );
                     }}
                 >
                     Export
@@ -150,6 +156,17 @@ const Transfer: FC<{canExport: boolean; onImport: (games: readonly FinishedGame[
                 />
             </div>
             <p role="status">{message}</p>
+            {player && (
+                <label className="with-player">
+                    <input
+                        type="checkbox"
+                        checked={withPlayer}
+                        onChange={event => setWithPlayer(event.target.checked)}
+                    />
+                    Export my leaderboard key too, to go on as {player.name} on another device. Anyone who gets the file
+                    could play as me.
+                </label>
+            )}
         </>
     );
 };

@@ -20,13 +20,14 @@ bun install
 | `bun run dev`       | Serve the app locally, and reload it on every edit |
 | `bun run build`     | Build the app for production into `dist/`          |
 | `bun run preview`   | Serve the production build in `dist/`              |
-| `bun test`          | Test the game and its interface, without a browser |
+| `bun run test`      | Test everything that doesn't need a browser        |
 | `bun run test:e2e`  | Build the app, and test it in Chromium             |
 | `bun check --build` | Type check, including the service worker           |
 | `bun lint`          | Lint                                               |
 | `bun fmt`           | Format                                             |
 
-`bun test` is enough for most changes.
+`bun run test` is enough for most changes.
+Plain `bun test` fails, since it runs every file on the same simulated page.
 `bun run test:e2e` tests only what needs a real browser: dragging, layout, reloads, and the service worker.
 Run it once, at the end of a change that touches any of those.
 It uses only one Chromium, to keep laptops cool.
@@ -36,6 +37,21 @@ Before the first `bun run test:e2e`, install its browsers with `bunx playwright 
 The version in the corner is `major.minor` from `package.json`, then the number of commits.
 
 The app is served under `/scramble/`, as on GitHub Pages.
+
+## Leaderboard
+
+The leaderboard is a [Cloudflare Worker](https://developers.cloudflare.com/workers/) in `worker/`,
+with a [D1](https://developers.cloudflare.com/d1/) database.
+To try it locally, create its tables once, start it, and point the app at it:
+
+```sh
+bunx wrangler d1 migrations apply scramble --local --config worker/wrangler.jsonc
+bunx wrangler dev --config worker/wrangler.jsonc
+VITE_LEADERBOARD_URL=http://localhost:8787 bun run dev
+```
+
+It checks results with the same lexicon and code as the game,
+so deploy it whenever the American English lexicon or the daily puzzle changes.
 
 ## Lexicons
 
