@@ -20,6 +20,7 @@ const game: GameState = {
     selected: undefined,
     lastSwap: undefined,
     steps: [],
+    undoneShuffles: [],
     numMoves: 0,
     outcome: undefined,
 };
@@ -108,9 +109,26 @@ test("mid-game, only shuffles can be undone, one at a time", () => {
     const twice = shuffleGame(once);
     expect(twice.numMoves).toBe(3);
     expect(canUndo(twice)).toBeTrue();
-    expect(undo(twice)).toEqual(once);
-    expect(undo(undo(twice))).toEqual({...swapped, lastSwap: undefined});
+    expect(undo(twice)).toEqual({...once, undoneShuffles: [twice.words]});
+    expect(undo(undo(twice))).toEqual({...swapped, lastSwap: undefined, undoneShuffles: [twice.words, once.words]});
     expect(canUndo(undo(undo(twice)))).toBeFalse();
+});
+
+test("shuffling after undoing shuffles gives the same boards again, until a swap", () => {
+    const start = startGame(["a", "at", "tea", "team", "steam", "stream", "streams"]);
+    const once = shuffleGame(start);
+    const twice = shuffleGame(once);
+    // The odds of the same board twice by chance are negligible.
+    expect(twice.words).not.toEqual(once.words);
+    const undone = undo(undo(twice));
+    expect(shuffleGame(undone).words).toEqual(once.words);
+    expect(shuffleGame(shuffleGame(undone))).toEqual(twice);
+    expect(shuffleGame(twice).words).not.toEqual(twice.words);
+    expect(shuffleGame(swap(undone, a, b)).words).not.toEqual(once.words);
+});
+
+test("undoing giving up doesn't make Shuffle give the solution", () => {
+    expect(undo(giveUp(game)).undoneShuffles).toEqual([]);
 });
 
 test("after the end, everything can be undone, but not the outcome", () => {

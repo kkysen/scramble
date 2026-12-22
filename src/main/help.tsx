@@ -18,7 +18,10 @@ export const Help: FC = () => {
                     </li>
                     <li>A row changes color once it's a word.</li>
                     <li>A shuffle costs a move, like a swap does.</li>
-                    <li>Undo takes back a shuffle and its move, or a new game before its first swap.</li>
+                    <li>
+                        Undo takes back a shuffle and its move, or a new game before its first swap. Shuffling again
+                        then gives the same board.
+                    </li>
                     <li>Once a game ends, Undo steps back through all of it, but your score stays.</li>
                     <li>Your best score is your fewest moves to win with the same lexicon and size.</li>
                     <li>The clock button shows your past games and their boards, which are kept in this browser.</li>

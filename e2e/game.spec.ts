@@ -307,6 +307,13 @@ test("a game goes on after a reload, and its shuffles can still be undone", asyn
     await expect(page.getByRole("status")).toContainText(/2 moves\b/);
     await page.getByRole("button", {name: "Undo"}).click();
     await expect(letters).toHaveText(before);
+    // Shuffling again gives the same board, unless the shuffle won by chance, which ends that.
+    if (!(await page.getByRole("status").innerText()).includes("won")) {
+        await page.reload();
+        await expect(letters).toHaveText(before);
+        await page.getByRole("button", {name: "Shuffle"}).click();
+        await expect(letters).toHaveText(after);
+    }
 });
 
 test("a finished game is resumed, and can still be undone", async ({page}) => {

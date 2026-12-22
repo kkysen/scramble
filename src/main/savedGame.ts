@@ -35,13 +35,16 @@ export function parseGame(value: unknown): GameState | undefined {
     if (!isObject(value) || "showingSolution" in value) {
         return undefined;
     }
-    const {solution, words, steps, numMoves, outcome} = value;
+    // Older saves have no `undoneShuffles`.
+    const {solution, words, steps, undoneShuffles = [], numMoves, outcome} = value;
     if (
         !isBoard(solution) ||
         !isBoardOf(words, solution) ||
         !isCount(numMoves) ||
         !(outcome === undefined || isOutcome(outcome)) ||
-        !Array.isArray(steps)
+        !Array.isArray(steps) ||
+        !Array.isArray(undoneShuffles) ||
+        !undoneShuffles.every(board => isBoardOf(board, solution))
     ) {
         return undefined;
     }
@@ -50,7 +53,16 @@ export function parseGame(value: unknown): GameState | undefined {
         return undefined;
     }
     // Leave out the last swap, so that it isn't animated again.
-    return {solution, words, selected: undefined, lastSwap: undefined, steps: parsedSteps, numMoves, outcome};
+    return {
+        solution,
+        words,
+        selected: undefined,
+        lastSwap: undefined,
+        steps: parsedSteps,
+        undoneShuffles,
+        numMoves,
+        outcome,
+    };
 }
 
 function parseStep(value: unknown, solution: readonly string[]): Step | undefined {

@@ -30,6 +30,8 @@ export interface GameState {
     readonly lastSwap: readonly [Position, Position] | undefined;
     /** Every change so far that can be undone, oldest first. */
     readonly steps: readonly Step[];
+    /** The boards of the shuffles undone since the last swap, the next to shuffle to again last. */
+    readonly undoneShuffles: readonly (readonly string[])[];
     readonly numMoves: number;
     /** Set once the game ends, and then never changed, whatever happens to the board. */
     readonly outcome: Outcome | undefined;
@@ -48,6 +50,7 @@ export function startGame(solution: readonly string[]): GameState {
         selected: undefined,
         lastSwap: undefined,
         steps: [],
+        undoneShuffles: [],
         numMoves: 0,
         outcome: undefined,
     };
@@ -65,6 +68,7 @@ export function swap(game: GameState, a: Position, b: Position): GameState {
         selected: undefined,
         lastSwap: [a, b],
         steps: withStep(game, [a, b]),
+        undoneShuffles: [],
         numMoves: game.numMoves + 1,
     };
 }
@@ -90,6 +94,8 @@ export function undo(game: GameState): GameState {
         // Swapping the same letters again is what takes a swap back.
         lastSwap: swap && [...swap],
         steps: game.steps.slice(0, -1),
+        // Mid-game, only shuffles can be undone. After the end, the score is locked, so there's nothing to keep fair.
+        undoneShuffles: game.outcome ? [] : [...game.undoneShuffles, game.words],
     };
 }
 
@@ -105,14 +111,19 @@ export function tapLetter(game: GameState, position: Position): GameState {
     return swap(game, selected, position);
 }
 
-/** Shuffle the letters again, which costs a move, like a swap. */
+/**
+ * Shuffle the letters again, which costs a move, like a swap.
+ * After undoing a shuffle, this gives the same board again,
+ * or undoing and shuffling over and over would be a free way to an easy board.
+ */
 export function shuffleGame(game: GameState): GameState {
     return {
         ...game,
-        words: shuffledWords(game.solution),
+        words: game.undoneShuffles.at(-1) ?? shuffledWords(game.solution),
         selected: undefined,
         lastSwap: undefined,
         steps: withStep(game, undefined),
+        undoneShuffles: game.undoneShuffles.slice(0, -1),
         numMoves: game.numMoves + 1,
     };
 }
