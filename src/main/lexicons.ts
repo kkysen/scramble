@@ -1,7 +1,7 @@
+import {defaultLexiconName} from "./defaultLexicon";
 import {globals} from "./globals";
-import {browserLanguages, iso_lang_codes, type IsoLangId, type IsoLangName, toBaseIsoLang} from "./iso_lang_codes";
 import {Lexicon, type LexiconMetadata, LexiconMetadataImpl, type LexiconMetadataPlus} from "./lexicon";
-import {type LexiconIndex, lexiconIndex} from "./lexiconIndex";
+import {lexiconIndex} from "./lexiconIndex";
 import type {MaybePromise} from "./maybePromise";
 
 export interface LexiconHandle<Metadata extends LexiconMetadata = LexiconMetadata> extends LexiconMetadataPlus<Metadata> {
@@ -135,99 +135,6 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
     
 }
 
-// see indexLexicons.mjs
-
-const lexiconNameToLangCode: { readonly [K in keyof LexiconIndex]: IsoLangName | null } = {
-    "American English Huge": "English, United States",
-    "American English Insane": "English, United States",
-    "American English Large": "English, United States",
-    "American English Small": "English, United States",
-    "American English": "English, United States",
-    "Bokmaal (Bokmål, Norsk)": null,
-    "Brazilian": "Portuguese, Brazil",
-    "British English Huge": "English, United Kingdom",
-    "British English Insane": "English, United Kingdom",
-    "British English Large": "English, United Kingdom",
-    "British English Small": "English, United Kingdom",
-    "British English": "English, United Kingdom",
-    "Canadian English Huge": "English, Canada",
-    "Canadian English Insane": "English, Canada",
-    "Canadian English Large": "English, Canada",
-    "Canadian English Small": "English, Canada",
-    "Canadian English": "English, Canada",
-    "Catala (Catalan)": "Catalan, Spain",
-    "Danish (Dansk)": "Danish, Denmark",
-    "Dutch (Nederlands)": "Dutch, Netherlands",
-    "English Sample": "English",
-    "Esperanto": null,
-    "Faroese (Foeroyskt)": "Faroese",
-    "French": "French",
-    "Galician Minimos (Galician)": "Galician",
-    "German Medical": "German",
-    "Italian": "Italian, Italy",
-    "Ngerman": "German",
-    "Nynorsk": "Norwegian Nynorsk, Norway",
-    "Ogerman": "German",
-    "Polish": "Polish, Poland",
-    "Portuguese": "Portuguese, Portugal",
-    "Spanish": "Spanish",
-    "Swedish (Svenska)": "Swedish, Sweden",
-    "Swiss": "German, Switzerland",
-    "Ukrainian": "Ukrainian, Ukraine",
-    "Web2": null,
-};
-
-const langCodeToLexiconName = ((): (langId: IsoLangId) => keyof LexiconIndex | undefined => {
-    const convert: { readonly [K in IsoLangName]?: keyof LexiconIndex } = {
-        "English, United States": "American English",
-        "English, United Kingdom": "British English",
-        "English, Canada": "Canadian English",
-        "Portuguese, Brazil": "Brazilian",
-        "Portuguese, Portugal": "Portuguese",
-        "German, Switzerland": "Swiss",
-    
-        English: "American English",
-        Catalan: "Catala (Catalan)",
-        Danish: "Danish (Dansk)",
-        Dutch: "Dutch (Nederlands)",
-        Faroese: "Faroese (Foeroyskt)",
-        French: "French",
-        Galician: "Galician Minimos (Galician)",
-        Italian: "Italian",
-        German: "Ngerman",
-        Polish: "Polish",
-        Spanish: "Spanish",
-        Swedish: "Swedish (Svenska)",
-        "Swiss German": "Swiss",
-        Ukrainian: "Ukrainian",
-    };
-    return langId => {
-        const lang = iso_lang_codes.byId[langId];
-        if (!lang) {
-            console.error(`"${langId}" is not an IETF BCP 47 language code`);
-            return;
-        }
-        let lexiconName = convert[lang.name];
-        if (lexiconName) {
-            return lexiconName;
-        }
-        const baseLang = toBaseIsoLang(lang);
-        if (!baseLang) {
-            return;
-        }
-        lexiconName = convert[baseLang.name];
-        if (lexiconName) {
-            return lexiconName;
-        }
-        return;
-    };
-})();
-
-const defaultName: keyof LexiconIndex = browserLanguages
-        .map(langCodeToLexiconName)
-        .find(name => name !== undefined)
-    ?? "American English";
-
-export const lexicons = new Lexicons(lexiconIndex, defaultName);
+export const lexicons = new Lexicons(lexiconIndex, defaultLexiconName(navigator.languages));
 
 globals({lexicons});
