@@ -1,7 +1,16 @@
 import {expect, test} from "bun:test";
 import type {FinishedGame} from "./history";
 import {type GameState, giveUp, shuffleGame, swap} from "./rules";
-import {bestScore, continueGame, openSession, type Session, startNext, statusOf, undoSession} from "./session";
+import {
+    bestScore,
+    continueGame,
+    openSession,
+    playedFor,
+    type Session,
+    startNext,
+    statusOf,
+    undoSession,
+} from "./session";
 import {lexiconOf} from "./testLexicon";
 
 const lexicon = lexiconOf(["a", "at", "tea", "team"], "English");
@@ -18,6 +27,7 @@ const game: GameState = {
     steps: [],
     undoneShuffles: [],
     numMoves: 0,
+    time: 0,
     outcome: undefined,
 };
 const a = {row: 0, column: 0};
@@ -27,13 +37,13 @@ const c = {row: 2, column: 0};
 
 const session: Session = {lexicon, size: 3, game, previous: undefined};
 
-function win(numMoves: number, lexicon = "English"): FinishedGame {
-    return {endedAt: 0, lexicon, outcome: {result: "won", numMoves}, solution, start: solution, end: solution};
+function win(numMoves: number, {lexicon = "English", time = 0} = {}): FinishedGame {
+    return {endedAt: 0, lexicon, outcome: {result: "won", numMoves, time}, solution, start: solution, end: solution};
 }
 
 /** A session that has won in `numMoves`. */
-function won(numMoves: number): Session {
-    return {...session, game: {...game, words: solution, numMoves, outcome: {result: "won", numMoves}}};
+function won(numMoves: number, time = 0): Session {
+    return {...session, game: {...game, words: solution, numMoves, time, outcome: {result: "won", numMoves, time}}};
 }
 
 test("a saved game goes on only at its own size", () => {
@@ -52,7 +62,7 @@ test("a size with no words long enough is played as large as it can be, and stil
 });
 
 test("a swap that solves the board wins, but another one doesn't", () => {
-    expect(continueGame(session, swap(game, a, b)).game.outcome).toEqual({result: "won", numMoves: 1});
+    expect(continueGame(session, swap(game, a, b)).game.outcome).toEqual({result: "won", numMoves: 1, time: 0});
     expect(continueGame(session, swap(game, a, c)).game.outcome).toBeUndefined();
 });
 
@@ -88,21 +98,46 @@ test("the status says how the game is going", () => {
     expect(playing(0)).toBe("Swap letters until every row is a word.");
     expect(playing(1)).toBe("1 move");
     expect(playing(2)).toBe("2 moves");
-    expect(statusOf({...session, game: giveUp({...game, numMoves: 1})}, [])).toBe("Gave up in 1 move");
+    expect(statusOf({...session, game: giveUp({...game, numMoves: 1})}, [])).toBe("Gave up in 1 move and 0:00");
     // The moves after the end don't count.
     const later = won(3);
-    expect(statusOf({...later, game: {...later.game, numMoves: 7}}, [win(3)])).toBe("You won in 3 moves!");
+    expect(statusOf({...later, game: {...later.game, numMoves: 7}}, [win(3)])).toBe("You won in 3 moves and 0:00!");
 });
 
 test("only a win that beats another one is a new best", () => {
-    const newBest = "You won in 3 moves! New best!";
+    const newBest = "You won in 3 moves and 0:00! New best!";
     expect(statusOf(won(3), [win(5), win(3)])).toBe(newBest);
-    for (const earlier of [[], [win(3)], [win(2)], [win(5, "French")]]) {
-        expect(statusOf(won(3), [...earlier, win(3)])).toBe("You won in 3 moves!");
+    for (const earlier of [[], [win(3)], [win(2)], [win(5, {lexicon: "French"})]]) {
+        expect(statusOf(won(3), [...earlier, win(3)])).toBe("You won in 3 moves and 0:00!");
     }
+});
+
+test("time only breaks ties between the same number of moves, and by whole seconds", () => {
+    const status = (time: number) => statusOf(won(3, time), [win(3, {time: 5000}), win(3, {time})]);
+    expect(status(4999)).toBe("You won in 3 moves and 0:04! New best!");
+    expect(status(5999)).toBe("You won in 3 moves and 0:05!");
+    expect(status(6000)).toBe("You won in 3 moves and 0:06!");
+    const fast = win(4, {time: 1});
+    const slow = win(3, {time: 60_000});
+    expect(bestScore(session, [fast, slow])).toEqual(slow.outcome);
+});
+
+test("time is only counted until the game ends", () => {
+    const played = playedFor(playedFor(session, 1500), 700);
+    expect(played.game.time).toBe(2200);
+    const ended = continueGame(played, giveUp(played.game));
+    expect(ended.game.outcome).toEqual({result: "gaveUp", numMoves: 0, time: 2200});
+    expect(playedFor(ended, 100)).toEqual(ended);
+});
+
+test("undo doesn't take back time, and the previous game goes on from its own", () => {
+    const shuffled = playedFor({...next, game: shuffleGame(game)}, 900);
+    const undone = undoSession(shuffled);
+    expect(undone?.game).toMatchObject({numMoves: 0, time: 900});
+    expect(undone && undoSession(undone)?.game.time).toBe(0);
 });
 
 test("the best score is of the same lexicon and size", () => {
     expect(bestScore(session, [])).toBeUndefined();
-    expect(bestScore(session, [win(5), win(3), win(1, "French")])).toBe(3);
+    expect(bestScore(session, [win(5), win(3), win(1, {lexicon: "French"})])?.numMoves).toBe(3);
 });

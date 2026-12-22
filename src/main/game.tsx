@@ -1,23 +1,48 @@
 import {type FC, useEffect, useState} from "react";
+import {flushSync} from "react-dom";
 import {Board} from "./board";
 import {addToHistory, finishedGame, loadHistory} from "./history";
 import {lexicons} from "./lexicons";
-import {canUndo, countMoves, type GameState, giveUp, isSolved, shuffleGame, swap, tapLetter} from "./rules";
+import {
+    canUndo,
+    describeScore,
+    type GameState,
+    giveUp,
+    isSolved,
+    type Outcome,
+    shuffleGame,
+    swap,
+    tapLetter,
+} from "./rules";
 import {loadGame, saveGame} from "./savedGame";
 import {savedSize, saveSize} from "./savedSize";
 import {Select} from "./select";
-import {bestScore, continueGame, openSession, type Session, startNext, statusOf, undoSession} from "./session";
+import {
+    bestScore,
+    continueGame,
+    openSession,
+    playedFor,
+    type Session,
+    startNext,
+    statusOf,
+    undoSession,
+} from "./session";
+import {Stopwatch} from "./time";
+import {Timer} from "./timer";
 
 const Game: FC<{
     session: Session;
     /** How the game is going. */
     status: string;
-    /** The fewest moves of any win like this one, if there has been one. */
-    best: number | undefined;
-    setGame: (game: GameState) => void;
+    /** The best score of any win like this one, if there has been one. */
+    best: Outcome | undefined;
+    /** Has counted the time played since the game last changed. */
+    stopwatch: Stopwatch;
+    /** Go on to the next state of the game. */
+    play: (move: (game: GameState) => GameState) => void;
     startNew: () => void;
     onUndo: (() => void) | undefined;
-}> = ({session: {lexicon, game}, status, best, setGame, startNew, onUndo}) => {
+}> = ({session: {lexicon, game}, status, best, stopwatch, play, startNew, onUndo}) => {
     const {solution, words, outcome} = game;
     const isWord = (word: string) => lexicon.checkWord(word);
     const solved = isSolved(game, isWord);
@@ -47,8 +72,8 @@ const Game: FC<{
                 game={game}
                 isWord={isWord}
                 won={solved && outcome?.result === "won"}
-                onTap={position => setGame(tapLetter(game, position))}
-                onSwap={(a, b) => setGame(swap(game, a, b))}
+                onTap={position => play(game => tapLetter(game, position))}
+                onSwap={(a, b) => play(game => swap(game, a, b))}
             />
             <div className="status" role="status">
                 {status}
@@ -59,14 +84,17 @@ const Game: FC<{
                     </span>
                 )}
             </div>
-            <div className="best">{best !== undefined && `Best: ${countMoves(best)}`}</div>
+            <div className="stats">
+                <Timer time={outcome?.time ?? game.time} stopwatch={outcome ? undefined : stopwatch} />
+                {best && <span className="best">Best: {describeScore(best)}</span>}
+            </div>
             <div className="actions">
                 <button onClick={startNew}>New Game</button>
                 <button disabled={!onUndo} onClick={onUndo}>
                     Undo
                 </button>
-                <button onClick={() => setGame(shuffleGame(game))}>Shuffle</button>
-                <button disabled={outcome !== undefined} onClick={() => setGame(giveUp(game))}>
+                <button onClick={() => play(shuffleGame)}>Shuffle</button>
+                <button disabled={outcome !== undefined} onClick={() => play(giveUp)}>
                     Give Up
                 </button>
             </div>
@@ -81,6 +109,7 @@ export const Games: FC = () => {
     const [history, setHistory] = useState(loadHistory);
     const [failed, setFailed] = useState(false);
     const [numRetries, setNumRetries] = useState(0);
+    const [stopwatch] = useState(() => new Stopwatch());
 
     // The last game can still be played while a newly chosen lexicon loads.
     const loading = session?.lexicon.handle !== lexiconHandle;
@@ -92,10 +121,13 @@ export const Games: FC = () => {
             try {
                 const lexicon = await lexiconHandle.get();
                 if (isCurrent) {
-                    setSession(current => {
-                        if (!current) {
+                    // Not inside the update, which React can run twice.
+                    const time = stopwatch.take();
+                    setSession(last => {
+                        if (!last) {
                             return openSession(lexicon, size, loadGame(lexicon));
                         }
+                        const current = playedFor(last, time);
                         // Undo restores a game along with its lexicon and size, so don't start one over it.
                         if (current.lexicon.handle === lexiconHandle && current.size === size) {
                             return current;
@@ -115,10 +147,31 @@ export const Games: FC = () => {
             // Something else was chosen, so ignore this one if it finishes later.
             isCurrent = false;
         };
-    }, [lexiconHandle, size, numRetries]);
+    }, [lexiconHandle, size, numRetries, stopwatch]);
 
-    function setGame(current: Session, game: GameState) {
-        const next = continueGame(current, game);
+    // Only count the time while the game is shown.
+    useEffect(() => {
+        function onVisibilityChange() {
+            if (document.visibilityState === "visible") {
+                stopwatch.start();
+                return;
+            }
+            if (session) {
+                // Closing the page hides it first, so save the time right now.
+                flushSync(() => setSession(playedFor(session, stopwatch.take())));
+            }
+            stopwatch.stop();
+        }
+        if (document.visibilityState === "visible") {
+            stopwatch.start();
+        }
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+    });
+
+    function play(last: Session, move: (game: GameState) => GameState) {
+        const current = playedFor(last, stopwatch.take());
+        const next = continueGame(current, move(current.game));
         if (!current.game.outcome) {
             const finished = finishedGame(next.lexicon.name, next.game, Date.now());
             if (finished) {
@@ -128,7 +181,12 @@ export const Games: FC = () => {
         setSession(next);
     }
 
-    function undoTo(current: Session, undone: Session) {
+    function undoLast(last: Session) {
+        const current = playedFor(last, stopwatch.take());
+        const undone = undoSession(current);
+        if (!undone) {
+            return;
+        }
         setSession(undone);
         if (!canUndo(current.game)) {
             // It's the previous game, which can have another lexicon and size.
@@ -141,8 +199,6 @@ export const Games: FC = () => {
         }
     }
 
-    const undone = session && undoSession(session);
-
     return (
         <>
             {session && (
@@ -150,9 +206,10 @@ export const Games: FC = () => {
                     session={session}
                     status={statusOf(session, history)}
                     best={bestScore(session, history)}
-                    setGame={game => setGame(session, game)}
-                    startNew={() => setSession(startNext(session, session.lexicon, size))}
-                    onUndo={undone && (() => undoTo(session, undone))}
+                    stopwatch={stopwatch}
+                    play={move => play(session, move)}
+                    startNew={() => setSession(startNext(playedFor(session, stopwatch.take()), session.lexicon, size))}
+                    onUndo={undoSession(session) && (() => undoLast(session))}
                 />
             )}
             {loading && !failed && <div role="status">Loading...</div>}

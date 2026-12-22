@@ -31,16 +31,15 @@ export function loadGame(lexicon: Lexicon): GameState | undefined {
 
 /** Another version of the app can have saved it, so check all of it. */
 export function parseGame(value: unknown): GameState | undefined {
-    // An old save has `showingSolution`, and no outcome, which would otherwise look like an unfinished game.
-    if (!isObject(value) || "showingSolution" in value) {
+    if (!isObject(value)) {
         return undefined;
     }
-    // Older saves have no `undoneShuffles`.
-    const {solution, words, steps, undoneShuffles = [], numMoves, outcome} = value;
+    const {solution, words, steps, undoneShuffles, numMoves, time, outcome} = value;
     if (
         !isBoard(solution) ||
         !isBoardOf(words, solution) ||
         !isCount(numMoves) ||
+        !isCount(time) ||
         !(outcome === undefined || isOutcome(outcome)) ||
         !Array.isArray(steps) ||
         !Array.isArray(undoneShuffles) ||
@@ -61,6 +60,7 @@ export function parseGame(value: unknown): GameState | undefined {
         steps: parsedSteps,
         undoneShuffles,
         numMoves,
+        time,
         outcome,
     };
 }
@@ -95,7 +95,12 @@ export function isCount(value: unknown): value is number {
 }
 
 export function isOutcome(value: unknown): value is Outcome {
-    return isObject(value) && (value["result"] === "won" || value["result"] === "gaveUp") && isCount(value["numMoves"]);
+    return (
+        isObject(value) &&
+        (value["result"] === "won" || value["result"] === "gaveUp") &&
+        isCount(value["numMoves"]) &&
+        isCount(value["time"])
+    );
 }
 
 function isPosition(value: unknown, size: number): value is Position {

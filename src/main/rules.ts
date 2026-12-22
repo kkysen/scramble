@@ -1,5 +1,6 @@
 import {type Position, swapLetters} from "./letters";
 import {shuffled} from "./shuffle";
+import {formatTime, wholeSeconds} from "./time";
 
 /** What the board was before a change, to undo it. */
 export interface Step {
@@ -13,6 +14,17 @@ export interface Step {
 export interface Outcome {
     readonly result: "won" | "gaveUp";
     readonly numMoves: number;
+    /** How long it was played for, in milliseconds. */
+    readonly time: number;
+}
+
+/** Sorts better scores first: fewer moves, and then less time, in seconds since that's what is shown. */
+export function compareScores(a: Outcome, b: Outcome): number {
+    return a.numMoves - b.numMoves || wholeSeconds(a.time) - wholeSeconds(b.time);
+}
+
+export function describeScore({numMoves, time}: Outcome): string {
+    return `${countMoves(numMoves)} and ${formatTime(time)}`;
 }
 
 export function countMoves(numMoves: number): string {
@@ -33,6 +45,8 @@ export interface GameState {
     /** The boards of the shuffles undone since the last swap, the next to shuffle to again last. */
     readonly undoneShuffles: readonly (readonly string[])[];
     readonly numMoves: number;
+    /** How long it has been played for, in milliseconds. Undo doesn't take it back. */
+    readonly time: number;
     /** Set once the game ends, and then never changed, whatever happens to the board. */
     readonly outcome: Outcome | undefined;
 }
@@ -52,6 +66,7 @@ export function startGame(solution: readonly string[]): GameState {
         steps: [],
         undoneShuffles: [],
         numMoves: 0,
+        time: 0,
         outcome: undefined,
     };
 }
@@ -99,6 +114,11 @@ export function undo(game: GameState): GameState {
     };
 }
 
+/** Count more time played, unless the game has ended. */
+export function addTime(game: GameState, time: number): GameState {
+    return game.outcome ? game : {...game, time: game.time + time};
+}
+
 /** Select a letter, deselect it, or swap it with the one already selected. */
 export function tapLetter(game: GameState, position: Position): GameState {
     const {selected} = game;
@@ -139,7 +159,7 @@ export function giveUp(game: GameState): GameState {
         selected: undefined,
         lastSwap: undefined,
         steps: withStep(game, undefined),
-        outcome: {result: "gaveUp", numMoves: game.numMoves},
+        outcome: {result: "gaveUp", numMoves: game.numMoves, time: game.time},
     };
 }
 
@@ -153,5 +173,5 @@ export function checkWin(game: GameState, isWord: (word: string) => boolean): Ga
     if (game.outcome || !isSolved(game, isWord)) {
         return game;
     }
-    return {...game, outcome: {result: "won", numMoves: game.numMoves}};
+    return {...game, outcome: {result: "won", numMoves: game.numMoves, time: game.time}};
 }

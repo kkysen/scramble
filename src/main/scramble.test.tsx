@@ -11,6 +11,9 @@ import {lexiconOf} from "./testLexicon";
 
 let root: Root | undefined;
 
+/** What `performance.now` returns. */
+let now = 0;
+
 /** Open the app with what is saved. */
 async function open() {
     // Deal the same new boards every time.
@@ -110,6 +113,8 @@ async function choose(label: string, value: string) {
 }
 
 beforeEach(() => {
+    now = 0;
+    spyOn(performance, "now").mockImplementation(() => now);
     localStorage.clear();
     lexicons.tryUpdateDefault(lexicons.tryGet("American English"));
     // Go on with a game that has just started, so that the board is known.
@@ -172,28 +177,62 @@ test("shuffles undo from the button and the keyboard, but swaps don't", async ()
 
 test("a win is the best score, and is kept with its boards", async () => {
     await open();
-    expect(find(".best").textContent).toBe("");
+    expect(document.querySelector(".best")).toBeNull();
+    now += 3000;
     await swap(0, 2);
     expect(board()).toBe("AETATA");
     await swap(1, 3);
+    now += 2500;
     await swap(3, 4);
+    now += 1000;
     expect(board()).toBe("AATTEA");
-    expect(status()).toBe("You won in 3 moves!");
-    expect(find(".best").textContent).toBe("Best: 3 moves");
+    expect(status()).toBe("You won in 3 moves and 0:05!");
+    expect(find(".best").textContent).toBe("Best: 3 moves and 0:05");
     expect(document.querySelectorAll(".board.won")).toHaveLength(1);
     expect(button("Give Up").disabled).toBeTrue();
 
     await click(button("Undo"));
     expect(document.querySelectorAll(".board.won")).toHaveLength(0);
     await reopen();
-    expect(status()).toStartWith("You won in 3 moves!");
-    expect(find(".best").textContent).toBe("Best: 3 moves");
+    expect(status()).toStartWith("You won in 3 moves and 0:05!");
+    expect(find(".best").textContent).toBe("Best: 3 moves and 0:05");
 
     await click(button("Past games"));
     expect(find<HTMLDialogElement>(".history").open).toBeTrue();
     expect(document.querySelectorAll(".history details")).toHaveLength(1);
-    expect(find(".history summary").textContent).toStartWith("Won in 3 moves");
+    expect(find(".history summary").textContent).toStartWith("Won in 3 moves and 0:05");
     expect(textOf(document.querySelectorAll(".history .letter"))).toBe("TEAATAAATTEA");
+});
+
+async function setVisibility(state: DocumentVisibilityState) {
+    Object.defineProperty(document, "visibilityState", {value: state, configurable: true});
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+}
+
+test("the timer stops while the page is hidden, and goes on after it's opened again", async () => {
+    const timer = () => find('[role="timer"]').textContent;
+    await open();
+    expect(timer()).toBe("0:00");
+    now += 61_000;
+    await setVisibility("hidden");
+    expect(timer()).toBe("1:01");
+    now += 1_000_000;
+    await setVisibility("visible");
+    now += 2000;
+    await click(tiles()[0]);
+    expect(timer()).toBe("1:03");
+
+    now += 4000;
+    await setVisibility("hidden");
+    await setVisibility("visible");
+    await reopen();
+    expect(timer()).toBe("1:07");
+    now += 1000;
+    await click(button("New Game"));
+    expect(timer()).toBe("0:00");
+    now += 9000;
+    await click(button("Undo"));
+    expect(timer()).toBe("1:08");
 });
 
 test("giving up shows the solution, and keeps the board it was given up on", async () => {
@@ -205,10 +244,10 @@ test("giving up shows the solution, and keeps the board it was given up on", asy
     expect(document.querySelectorAll(".board.won")).toHaveLength(0);
     await reopen();
     expect(board()).toBe("AATTEA");
-    expect(status()).toBe("Gave up in 1 move");
+    expect(status()).toBe("Gave up in 1 move and 0:00");
 
     await click(button("Past games"));
-    expect(find(".history summary").textContent).toStartWith("Gave up in 1 move");
+    expect(find(".history summary").textContent).toStartWith("Gave up in 1 move and 0:00");
     expect(textOf(document.querySelectorAll(".history .letter"))).toBe(`TEAATA${end}AATTEA`);
     const labels = [...document.querySelectorAll(".history figcaption")].map(e => e.textContent);
     expect(labels).toEqual(["Start", "When you gave up", "Hidden words"]);

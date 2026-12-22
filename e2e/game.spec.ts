@@ -105,6 +105,11 @@ test("a whole game, by mouse and keyboard, across reloads", async ({page}) => {
     await page.reload();
     await expect(letters).toHaveText([..."AETATA"]);
     await expect(status).toContainText(/1 move\b/);
+    // Reloading saves the time first, and then the timer goes on by itself.
+    const timer = page.getByRole("timer");
+    await expect(timer).toHaveText(/0:0[1-9]/);
+    await page.reload();
+    expect(await timer.innerText()).toMatch(/0:0[1-9]/);
 
     // The browser is what turns these keys into clicks.
     await letters.nth(1).focus();
@@ -115,7 +120,7 @@ test("a whole game, by mouse and keyboard, across reloads", async ({page}) => {
     await expect(letters).toHaveText([..."AATETA"]);
     await letters.nth(3).click();
     await letters.nth(4).click();
-    await expect(status).toContainText("You won in 3 moves!");
+    await expect(status).toContainText("You won in 3 moves and 0:0");
     // Christmas colors, since it's December.
     await expect(letters.first()).toHaveCSS("background-color", "rgb(19, 224, 73)");
     await expect(letters.first()).toHaveCSS("color", "rgb(255, 0, 0)");
@@ -128,7 +133,7 @@ test("a whole game, by mouse and keyboard, across reloads", async ({page}) => {
     await expect(letters).toHaveCount(3);
     await expect(page.getByLabel("Lexicon")).toHaveValue("French");
     await page.getByRole("button", {name: "Past games"}).click();
-    await expect(page.getByRole("dialog", {name: "Past Games"})).toContainText("Won in 3 moves");
+    await expect(page.getByRole("dialog", {name: "Past Games"})).toContainText("Won in 3 moves and 0:0");
 });
 
 test("everything fits the width of small screens", async ({page}) => {

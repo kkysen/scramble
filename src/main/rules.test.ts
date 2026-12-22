@@ -22,6 +22,7 @@ const game: GameState = {
     steps: [],
     undoneShuffles: [],
     numMoves: 0,
+    time: 0,
     outcome: undefined,
 };
 
@@ -83,20 +84,20 @@ const a = {row: 0, column: 0};
 const b = {row: 1, column: 1};
 
 test("giving up shows the solution, and ends the game once", () => {
-    const gaveUp = giveUp({...game, numMoves: 2});
-    expect(gaveUp).toMatchObject({words: game.solution, outcome: {result: "gaveUp", numMoves: 2}});
+    const gaveUp = giveUp({...game, numMoves: 2, time: 1500});
+    expect(gaveUp).toMatchObject({words: game.solution, outcome: {result: "gaveUp", numMoves: 2, time: 1500}});
     expect(giveUp(gaveUp)).toBe(gaveUp);
     expect(checkWin(gaveUp, isWord)).toBe(gaveUp);
 });
 
 test("a solved board wins, and the score stays", () => {
     expect(checkWin(game, isWord)).toBe(game);
-    const won = checkWin(swap(game, a, b), isWord);
-    expect(won.outcome).toEqual({result: "won", numMoves: 1});
+    const won = checkWin({...swap(game, a, b), time: 1500}, isWord);
+    expect(won.outcome).toEqual({result: "won", numMoves: 1, time: 1500});
     const later = checkWin(swap(swap(won, a, b), a, b), isWord);
     expect(later.numMoves).toBe(3);
-    expect(later.outcome).toEqual({result: "won", numMoves: 1});
-    expect(checkWin(shuffleGame(won), isWord).outcome).toEqual({result: "won", numMoves: 1});
+    expect(later.outcome).toEqual({result: "won", numMoves: 1, time: 1500});
+    expect(checkWin(shuffleGame(won), isWord).outcome).toEqual({result: "won", numMoves: 1, time: 1500});
     expect(giveUp(won)).toBe(won);
 });
 
@@ -139,7 +140,7 @@ test("after the end, everything can be undone, but not the outcome", () => {
         expect(canUndo(undone)).toBeTrue();
         undone = undo(undone);
         expect(undone.words).toEqual(words);
-        expect(undone.outcome).toEqual({result: "gaveUp", numMoves: 1});
+        expect(undone.outcome).toEqual({result: "gaveUp", numMoves: 1, time: 0});
     }
     expect(undone.numMoves).toBe(0);
     expect(canUndo(undone)).toBeFalse();

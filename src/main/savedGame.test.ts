@@ -3,7 +3,7 @@ import {giveUp, shuffleGame, startGame, swap, tapLetter, undo} from "./rules";
 import {parseGame} from "./savedGame";
 
 const started = startGame(["a", "at", "tea"]);
-const game = shuffleGame(swap(started, {row: 0, column: 0}, {row: 2, column: 1}));
+const game = {...shuffleGame(swap(started, {row: 0, column: 0}, {row: 2, column: 1})), time: 1500};
 
 function reload(value: unknown): unknown {
     return JSON.parse(JSON.stringify(value));
@@ -16,10 +16,9 @@ test("a saved game is the same, but for the selection and the last swap", () => 
     expect(parseGame(reload(selected))).toEqual({...swapped, lastSwap: undefined});
 });
 
-test("undone shuffles are kept, and older saves without any still load", () => {
+test("undone shuffles are kept", () => {
     const undone = undo(game);
     expect(parseGame(reload(undone))).toEqual({...undone, lastSwap: undefined});
-    expect(parseGame(reload({...game, undoneShuffles: undefined}))).toEqual(game);
 });
 
 test("a finished game keeps its outcome", () => {
@@ -38,10 +37,11 @@ test("anything else isn't a game", () => {
         {...game, words: ["b", "at", "tea"]},
         {...game, words: ["at", "a", "tea"]},
         {...game, numMoves: -1},
-        {...game, showingSolution: false},
+        {...game, time: undefined},
+        {...game, undoneShuffles: undefined},
         {...game, outcome: null},
-        {...game, outcome: {result: "lost", numMoves: 1}},
-        {...game, outcome: {result: "won"}},
+        {...game, outcome: {result: "lost", numMoves: 1, time: 0}},
+        {...game, outcome: {result: "won", numMoves: 1}},
         {...game, undoneShuffles: [["a"]]},
         {...game, steps: undefined},
         {...game, steps: [{}]},

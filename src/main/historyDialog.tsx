@@ -2,7 +2,7 @@ import {type CSSProperties, type FC, useEffect, useRef, useState} from "react";
 import {type FinishedGame, loadHistory} from "./history";
 import {displayLetter} from "./letters";
 import {isPersisted, persist} from "./persistence";
-import {countMoves} from "./rules";
+import {describeScore} from "./rules";
 
 /** How many games to show at first, and how many more each time. */
 const pageSize = 50;
@@ -35,7 +35,7 @@ const PastGame: FC<{game: FinishedGame}> = ({game: {endedAt, lexicon, outcome, s
     return (
         <details>
             <summary>
-                {won ? "Won" : "Gave up"} in {countMoves(outcome.numMoves)}
+                {won ? "Won" : "Gave up"} in {describeScore(outcome)}
                 <small>
                     Size {solution.length}, {lexicon},{" "}
                     {new Date(endedAt).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "short"})}

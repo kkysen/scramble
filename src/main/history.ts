@@ -1,4 +1,4 @@
-import type {GameState, Outcome} from "./rules";
+import {compareScores, type GameState, type Outcome} from "./rules";
 import {isBoard, isBoardOf, isCount, isObject, isOutcome} from "./savedGame";
 import {trySave} from "./storage";
 
@@ -75,11 +75,11 @@ export function loadHistory(): FinishedGame[] {
 }
 
 /** The scores of every win with a lexicon and size, best first. */
-export function winningScores(history: readonly FinishedGame[], lexicon: string, size: number): number[] {
+export function winningScores(history: readonly FinishedGame[], lexicon: string, size: number): Outcome[] {
     return history
         .filter(game => game.outcome.result === "won" && game.lexicon === lexicon && game.solution.length === size)
-        .map(game => game.outcome.numMoves)
-        .sort((a, b) => a - b);
+        .map(game => game.outcome)
+        .sort(compareScores);
 }
 
 /** Save another finished game, and return all of them. */

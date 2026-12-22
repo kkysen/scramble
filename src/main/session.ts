@@ -1,6 +1,17 @@
 import {type FinishedGame, winningScores} from "./history";
 import type {Lexicon} from "./lexicon";
-import {canUndo, checkWin, countMoves, type GameState, startGame, undo} from "./rules";
+import {
+    addTime,
+    canUndo,
+    checkWin,
+    compareScores,
+    countMoves,
+    describeScore,
+    type GameState,
+    type Outcome,
+    startGame,
+    undo,
+} from "./rules";
 
 export interface Playing {
     readonly lexicon: Lexicon;
@@ -53,6 +64,11 @@ export function continueGame(session: Session, next: GameState): Session {
     return {...session, game, previous: hasSwapped ? undefined : session.previous};
 }
 
+/** Count more time played in this game. */
+export function playedFor(session: Session, time: number): Session {
+    return {...session, game: addTime(session.game, time)};
+}
+
 /** What Undo goes back to, if anything. The shuffles of this game are undone before going back to the previous one. */
 export function undoSession(session: Session): Session | undefined {
     if (canUndo(session.game)) {
@@ -61,26 +77,28 @@ export function undoSession(session: Session): Session | undefined {
     return session.previous && {...session.previous, previous: undefined};
 }
 
-/** The fewest moves of any win like this game, if there has been one. */
-export function bestScore({lexicon, game}: Playing, history: readonly FinishedGame[]): number | undefined {
+/** The best score of any win like this game, if there has been one. */
+export function bestScore({lexicon, game}: Playing, history: readonly FinishedGame[]): Outcome | undefined {
     return winningScores(history, lexicon.name, game.words.length)[0];
 }
 
 /** How the game is going. `history` includes it once it ends. */
 export function statusOf({lexicon, game}: Playing, history: readonly FinishedGame[]): string {
     const {numMoves, outcome} = game;
-    const score = outcome?.numMoves ?? numMoves;
-    const moves = countMoves(score);
     switch (outcome?.result) {
         case "gaveUp":
-            return `Gave up in ${moves}`;
+            return `Gave up in ${describeScore(outcome)}`;
         case "won": {
             // The first win has nothing to beat, and a tie doesn't beat it.
             const [best, second] = winningScores(history, lexicon.name, game.words.length);
-            const isNewBest = second !== undefined && score === best && score < second;
-            return `You won in ${moves}!${isNewBest ? " New best!" : ""}`;
+            const isNewBest =
+                best !== undefined &&
+                second !== undefined &&
+                compareScores(outcome, best) === 0 &&
+                compareScores(outcome, second) < 0;
+            return `You won in ${describeScore(outcome)}!${isNewBest ? " New best!" : ""}`;
         }
         case undefined:
-            return score === 0 ? "Swap letters until every row is a word." : moves;
+            return numMoves === 0 ? "Swap letters until every row is a word." : countMoves(numMoves);
     }
 }

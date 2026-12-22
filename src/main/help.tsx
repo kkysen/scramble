@@ -23,7 +23,10 @@ export const Help: FC = () => {
                         then gives the same board.
                     </li>
                     <li>Once a game ends, Undo steps back through all of it, but your score stays.</li>
-                    <li>Your best score is your fewest moves to win with the same lexicon and size.</li>
+                    <li>
+                        Your best score is your fewest moves to win with the same lexicon and size, and then your
+                        fastest time. The timer stops while the game is hidden.
+                    </li>
                     <li>The clock button shows your past games and their boards, which are kept in this browser.</li>
                     <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
                 </ul>

@@ -258,11 +258,17 @@ dialog li + li {
     font-size: 1.125rem;
 }
 
-.best {
+.stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 1rem;
     min-height: 1.25rem;
     margin-top: -0.5rem;
     color: var(--muted);
     font-size: 0.875rem;
+    /* so that it doesn't shift every second */
+    font-variant-numeric: tabular-nums;
 }
 
 .actions {

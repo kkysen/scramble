@@ -10,7 +10,7 @@ test("a win keeps the first board and the winning one", () => {
     expect(finishedGame("English", checkWin(played, isWord), 5)).toEqual({
         endedAt: 5,
         lexicon: "English",
-        outcome: {result: "won", numMoves: 2},
+        outcome: {result: "won", numMoves: 2, time: 0},
         solution: started.solution,
         start: started.words,
         end: played.words,
@@ -31,14 +31,14 @@ test("scores are only of wins with the same lexicon and size, best first", () =>
     const win = (numMoves: number, lexicon = "English", solution = started.solution): FinishedGame => ({
         endedAt: 5,
         lexicon,
-        outcome: {result: "won", numMoves},
+        outcome: {result: "won", numMoves, time: 0},
         solution,
         start: solution,
         end: solution,
     });
-    const gaveUp: FinishedGame = {...win(1), outcome: {result: "gaveUp", numMoves: 1}};
+    const gaveUp: FinishedGame = {...win(1), outcome: {result: "gaveUp", numMoves: 1, time: 0}};
     const history = [win(12), win(9), gaveUp, win(2, "French"), win(3, "English", ["a", "at"])];
-    expect(winningScores(history, "English", 3)).toEqual([9, 12]);
+    expect(winningScores(history, "English", 3).map(score => score.numMoves)).toEqual([9, 12]);
     expect(winningScores(history, "English", 4)).toEqual([]);
 });
 
@@ -51,6 +51,8 @@ test("only valid finished games are read back", () => {
         {...finished, endedAt: "5"},
         {...finished, end: ["a"]},
         {...finished, outcome: {}},
+        // From before there was a timer.
+        {...finished, outcome: {result: "won", numMoves: 1}},
     ]) {
         expect(parseFinishedGame(value)).toBeUndefined();
     }
