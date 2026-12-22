@@ -13,6 +13,8 @@ export interface Answer {
     /** How many ways there are to solve the board, or at least this many if it ran out of time. */
     readonly numSolutions: number;
     readonly countedAll: boolean;
+    /** Whether `numSolutions` is only an estimate, so it can also be too high. */
+    readonly isEstimate?: boolean;
     /** The fewest swaps to any of them, or if it ran out of time, the fewest that it found. */
     readonly fewestMoves: number;
     readonly isFewest: boolean;
@@ -484,16 +486,32 @@ function findFewestMoves(
     return {fewestMoves, isFewest};
 }
 
-/** Count the ways to solve a board and find the fewest moves, for up to about `maxTime` milliseconds. */
-export function solve(puzzle: Puzzle, maxTime: number): Answer {
-    const {board, words} = puzzle;
-    // Each part can also use the time that the ones before it didn't.
-    const start = performance.now();
+/** What it takes to go through the solutions of a board. */
+export interface Prepared {
+    readonly packing: Packing;
+    readonly rows: readonly Row[];
+    /** From `fillFirstRows`. */
+    readonly tables: readonly Ways[];
+}
+
+/** Prepare to solve a board, for up to about `maxTime` milliseconds. */
+export function prepare({board, words}: Puzzle, maxTime: number): Prepared {
+    const isOver = timer(performance.now() + maxTime);
     const packing = new Packing(board);
     const rows = board.map((row, i) => groupAnagrams(packing, words[i] ?? [], row));
-    const tables = fillFirstRows(packing, rows, timer(start + maxTime * 0.4));
+    return {packing, rows, tables: fillFirstRows(packing, rows, isOver)};
+}
+
+/**
+ * Count the ways to solve a board and find the fewest moves, for up to about `maxTime` milliseconds.
+ * If it's already prepared, that's left out of the time.
+ */
+export function solve(puzzle: Puzzle, maxTime: number, prepared = prepare(puzzle, maxTime * 0.4)): Answer {
+    const {packing, rows, tables} = prepared;
+    // Finding the fewest moves can also use the time that counting didn't.
+    const start = performance.now();
     return {
-        ...countSolutions(packing, rows, tables, timer(start + maxTime * 0.7)),
-        ...findFewestMoves(puzzle, packing, rows, tables, timer(start + maxTime)),
+        ...countSolutions(packing, rows, tables, timer(start + maxTime * 0.3)),
+        ...findFewestMoves(puzzle, packing, rows, tables, timer(start + maxTime * 0.6)),
     };
 }

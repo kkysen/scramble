@@ -38,6 +38,8 @@ All the current lexicons stay for now, with English the first to improve.
   Both are worked out in the background, for up to a second, and then show what was found so far.
   If the fewest moves aren't certain by then, it looks for fewer for about two more seconds,
   and then shows a range, from what no solution can beat to the best one found.
+  If there are too many solutions to count, it shows an estimate, and then the exact number if that takes up to about
+  8 more seconds on a laptop, which is enough for boards up to size 8.
 - The timer only runs while the game is shown, and Undo doesn't take time back.
 - Every game won or given up on is kept with its boards, in the browser only.
   The installed app asks the browser never to clear them, and otherwise only a button does.

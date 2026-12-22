@@ -2,6 +2,7 @@ import {type FC, useEffect, useMemo, useState} from "react";
 import {flushSync} from "react-dom";
 import {Board} from "./board";
 import {AboutPar} from "./help";
+import {describeCount} from "./describeCount";
 import {addToHistory, finishedGame, loadHistory, type Stats} from "./history";
 import {lexicons} from "./lexicons";
 import {
@@ -109,12 +110,7 @@ const Game: FC<{
                     Par: {par}
                 </button>
                 {answer && <span className="fewest">Fewest possible: {describeFewest(answer)}</span>}
-                {answer && (
-                    <span className="solutions">
-                        {!answer.countedAll && "At least "}
-                        {answer.numSolutions.toLocaleString()} {answer.numSolutions === 1 ? "solution" : "solutions"}
-                    </span>
-                )}
+                {answer && <span className="solutions">{describeCount(answer)}</span>}
             </div>
             <div className="stats">
                 {best && <span className="best">Best: {describeScore(best)}</span>}
