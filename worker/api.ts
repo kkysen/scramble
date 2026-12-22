@@ -1,9 +1,12 @@
 import {isDay} from "../src/main/day";
+import {isStandingsOrder, type StandingsOrder} from "../src/main/standings";
 import {ApiError} from "./apiError";
 import {isOpen} from "./dailyWindow";
+import {type Assets, checkGame, dealGames, parseKind, Words} from "./freePlay";
 import {parseName} from "./names";
 import {checkSubmission, parseSubmission} from "./replay";
 import {hashSecret, makeSecret} from "./secret";
+import {addGames, beginGame, dailyKind, findGame, finishGame, readStandings} from "./standings";
 import {
     addPlayer,
     addResult,
@@ -25,6 +28,8 @@ export interface Bindings {
     readonly DB: Database;
     readonly JOIN_LIMIT: RateLimiter;
     readonly SUBMIT_LIMIT: RateLimiter;
+    readonly GAME_LIMIT: RateLimiter;
+    readonly ASSETS: Assets;
 }
 
 interface Context {
@@ -84,9 +89,14 @@ async function readBody(request: Request): Promise<unknown> {
     }
 }
 
-async function readName(request: Request): Promise<string> {
+/** The parts of a body that is an object, which are all missing if it isn't one. */
+async function readFields(request: Request): Promise<{readonly [key: string]: unknown}> {
     const body = await readBody(request);
-    return parseName(typeof body === "object" && body !== null && "name" in body ? body.name : undefined);
+    return typeof body === "object" && body !== null ? {...body} : {};
+}
+
+async function readName(request: Request): Promise<string> {
+    return parseName((await readFields(request))["name"]);
 }
 
 function parseDay(day: string | null | undefined): string {
@@ -177,6 +187,67 @@ async function readDay(context: Context, day: string): Promise<Response> {
     return Response.json({day, ...(await readLeaderboard(context.env.DB, day, await optionalPlayer(context)))});
 }
 
+function parseNumber(value: unknown, min: number): number {
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < min) {
+        throw new ApiError(400, "invalidNumber", `a game's number must be a whole number from ${min}`);
+    }
+    return value;
+}
+
+/** Begin a game of free play, or none if `begun` is 0, and get the next ones. */
+async function begin(context: Context): Promise<Response> {
+    const {request, env} = context;
+    const player = await requirePlayer(context);
+    await checkLimit(env.GAME_LIMIT, player.id);
+    const {lexicon, size, begun} = await readFields(request);
+    const kind = parseKind(lexicon, size);
+    const number = parseNumber(begun, 0);
+    const words = new Words(env.ASSETS, kind.lexicon);
+    // Before storing anything, since it checks the size.
+    if (kind.size > (await words.numFiles()).length) {
+        throw new ApiError(400, "invalidSize", "the lexicon has no words that long");
+    }
+    const waiting = await beginGame(env.DB, player, kind, number);
+    const added = await addGames(env.DB, player, kind, await dealGames(words, kind.size, waiting.length));
+    return Response.json({games: [...waiting, ...added]});
+}
+
+async function finish(context: Context): Promise<Response> {
+    const {request, env} = context;
+    const player = await requirePlayer(context);
+    await checkLimit(env.GAME_LIMIT, player.id);
+    const {lexicon, size, number: unparsed, ...submission} = await readFields(request);
+    const kind = parseKind(lexicon, size);
+    const number = parseNumber(unparsed, 1);
+    const found = await findGame(env.DB, player, kind, number);
+    if (!found) {
+        throw new ApiError(404, "unknownGame", "this game wasn't dealt to this player");
+    }
+    if ("outcome" in found) {
+        return Response.json(found.outcome);
+    }
+    const words = new Words(env.ASSETS, kind.lexicon);
+    const outcome = await checkGame(words, found.game, parseSubmission(submission));
+    await finishGame(env.DB, player, kind, number, outcome);
+    return Response.json(outcome, {status: 201});
+}
+
+function parseOrder(order: string | null): StandingsOrder {
+    if (!isStandingsOrder(order)) {
+        throw new ApiError(400, "invalidOrder", "there is no such order");
+    }
+    return order;
+}
+
+/** The all-time standings of the daily puzzle, or of a lexicon and size of free play. */
+async function readAllTime(context: Context, isDaily: boolean): Promise<Response> {
+    const {url, env} = context;
+    const query = url.searchParams;
+    const kind = isDaily ? dailyKind : parseKind(query.get("lexicon"), Number(query.get("size")));
+    const order = parseOrder(query.get("order"));
+    return Response.json(await readStandings(env.DB, kind, order, await optionalPlayer(context)));
+}
+
 type Handler = (context: Context) => Promise<Response>;
 
 /** What each method does at a path, or nothing if there's no such path. */
@@ -186,6 +257,15 @@ function routesOf(path: string): Readonly<Record<string, Handler>> | undefined {
     }
     if (path === "/players/me") {
         return {GET: readMe, PATCH: rename, DELETE: deleteMe};
+    }
+    if (path === "/games") {
+        return {POST: begin};
+    }
+    if (path === "/games/result") {
+        return {POST: finish};
+    }
+    if (path === "/standings/daily" || path === "/standings/free") {
+        return {GET: context => readAllTime(context, path === "/standings/daily")};
     }
     const [, day, result] = /^\/days\/([^/]+)(\/result)?$/.exec(path) ?? [];
     if (day === undefined) {

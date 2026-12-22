@@ -42,6 +42,12 @@ All the current lexicons stay for now, with English the first to improve.
   Nothing about a player is sent until they join, and leaving deletes everything of theirs.
 - Names aren't unique, and are case sensitive.
   Players with the same name are numbered in the order they joined, and the first has no number.
+- All-time leaderboards rank the daily puzzles, and free play for each lexicon and size,
+  by best score, most solved, average, or win rate.
+  It takes 5 wins to be ranked by average, and 5 games by win rate, so that one lucky game isn't enough.
+- The Worker deals the games of free play that count, up to 3 ahead of time, so that easy ones can't be made up.
+  Skipping one counts as playing it without solving it, so that players can't look for easy ones for free.
+  Games that weren't dealt, like after those run out offline, don't count.
 - The global counts and averages are only of players on the leaderboard. Giving up counts there, but isn't ranked.
 - A shared result has the moves, the time, and the streak, but none of the words.
 - The best score is the fewest moves of any win, for each lexicon and size, and then the least time.

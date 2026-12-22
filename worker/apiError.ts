@@ -5,12 +5,17 @@ export type ErrorCode =
     | "internal"
     | "invalidDay"
     | "invalidJson"
+    | "invalidLexicon"
     | "invalidName"
+    | "invalidNumber"
+    | "invalidOrder"
     | "invalidResult"
+    | "invalidSize"
     | "methodNotAllowed"
     | "missingSecret"
     | "notFound"
     | "tooManyRequests"
+    | "unknownGame"
     | "unknownSecret"
     | "wrongResult";
 

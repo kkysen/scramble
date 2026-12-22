@@ -4,8 +4,11 @@ import {describeResult, describeStreak} from "./daily";
 import {AboutPar} from "./help";
 import {describeCount} from "./describeCount";
 import type {FinishedGame, Stats} from "./history";
+import {LeaderboardButton} from "./leaderboardDialog";
+import type {Lexicon} from "./lexicon";
 import {lexicons} from "./lexicons";
 import {LoadFailed} from "./loadFailed";
+import {beginRanked, nextRanked} from "./rankedGames";
 import {canUndo, describeScore, firstBoard, type GameState, giveUp, isSolved, swap, tapLetter} from "./rules";
 import {loadGame, saveSession} from "./savedGame";
 import {savedSize, saveSize} from "./savedSize";
@@ -13,6 +16,7 @@ import {Select} from "./select";
 import {Share} from "./share";
 import {
     openSession,
+    playableSize,
     playedFor,
     type Session,
     sessionStats,
@@ -146,6 +150,11 @@ export const Game: FC<{
     );
 };
 
+/** The next game that counts for the leaderboard, if there is one. */
+function nextDealt(lexicon: Lexicon, size: number) {
+    return nextRanked(lexicon, playableSize(lexicon, size));
+}
+
 export const Games: FC<{
     history: readonly FinishedGame[];
     setHistory: (history: readonly FinishedGame[]) => void;
@@ -170,14 +179,14 @@ export const Games: FC<{
                     const time = stopwatch.take();
                     setSession(last => {
                         if (!last) {
-                            return openSession(lexicon, size, loadGame(lexicon));
+                            return openSession(lexicon, size, loadGame(lexicon), nextDealt(lexicon, size));
                         }
                         const current = playedFor(last, time);
                         // Undo restores a game along with its lexicon and size, so don't start one over it.
                         if (current.lexicon.handle === lexiconHandle && current.size === size) {
                             return current;
                         }
-                        return startNext(current, lexicon, size);
+                        return startNext(current, lexicon, size, nextDealt(lexicon, size));
                     });
                     lexicons.tryUpdateDefault(lexicon);
                 }
@@ -194,6 +203,16 @@ export const Games: FC<{
         };
     }, [lexiconHandle, size, numRetries, setSession, stopwatch]);
 
+    // Tell the leaderboard which game this is, and get the ones after it ahead of time.
+    const kindLexicon = session?.lexicon.name;
+    const kindSize = session?.game.solution.length;
+    const number = session?.game.ranked?.number ?? 0;
+    useEffect(() => {
+        if (kindLexicon !== undefined && kindSize !== undefined) {
+            void beginRanked({lexicon: kindLexicon, size: kindSize}, number);
+        }
+    }, [kindLexicon, kindSize, number]);
+
     function undoLast(last: Session) {
         const undone = undo(last);
         if (undone && !canUndo(last.game)) {
@@ -209,13 +228,22 @@ export const Games: FC<{
 
     return (
         <>
+            {session && kindLexicon !== undefined && kindSize !== undefined && (
+                <LeaderboardButton
+                    shown={{kind: {lexicon: kindLexicon, size: kindSize}, isRanked: session.game.ranked !== undefined}}
+                />
+            )}
             {session && (
                 <Game
                     session={session}
                     stats={sessionStats(session, history)}
                     stopwatch={stopwatch}
                     play={move => play(session, move)}
-                    startNew={() => setSession(startNext(playedFor(session, stopwatch.take()), session.lexicon, size))}
+                    startNew={() => {
+                        const {lexicon} = session;
+                        const current = playedFor(session, stopwatch.take());
+                        setSession(startNext(current, lexicon, size, nextDealt(lexicon, size)));
+                    }}
                     onUndo={undoSession(session) && (() => undoLast(session))}
                 />
             )}

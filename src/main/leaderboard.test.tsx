@@ -4,8 +4,11 @@ import {readFileSync} from "node:fs";
 import {act} from "react";
 import {createRoot, type Root} from "react-dom/client";
 import {type Bindings, handle} from "../../worker/api";
+import {testAssets} from "../../worker/testAssets";
 import {TestDatabase} from "../../worker/testDatabase";
-import {winningMoves} from "../../worker/testMoves";
+import {winningMoves, winningMovesOf} from "../../worker/testMoves";
+import type {Move} from "./submission";
+import {parseGame} from "./savedGame";
 import {exportGames, importGames} from "./historyFile";
 import {keepResult, loadPlayer, sendResults} from "./leaderboard";
 import {Scramble} from "./scramble";
@@ -21,7 +24,7 @@ let requests: string[] = [];
 let root: Root | undefined;
 
 function env(): Bindings {
-    return {DB: db, JOIN_LIMIT: allow, SUBMIT_LIMIT: allow};
+    return {DB: db, JOIN_LIMIT: allow, SUBMIT_LIMIT: allow, GAME_LIMIT: allow, ASSETS: testAssets};
 }
 
 async function open() {
@@ -53,7 +56,7 @@ async function click(element: HTMLElement) {
     });
 }
 
-async function win() {
+async function win(moves: readonly Move[] = winningMoves(day)) {
     const tile = ({row, column}: {row: number; column: number}) => {
         const found = document.querySelectorAll<HTMLElement>(".board .letter")[(row * (row + 1)) / 2 + column];
         if (!found) {
@@ -61,7 +64,7 @@ async function win() {
         }
         return found;
     };
-    for (const move of winningMoves(day)) {
+    for (const move of moves) {
         if (move !== "shuffle") {
             await act(async () => tile(move[0]).click());
             await click(tile(move[1]));
@@ -177,7 +180,7 @@ test("a result that the leaderboard refuses isn't kept forever", async () => {
     await open();
     await click(button("Leaderboard"));
     await enterName("Khyber", "Join");
-    keepResult(day, {result: "won", time: 5, moves: []});
+    keepResult({day}, {result: "won", time: 5, moves: []});
     await sendResults();
     expect(localStorage.getItem("scramble.results.saved")).toBe("[]");
 });
@@ -202,4 +205,80 @@ test("the player moves to another device with the exported games, but doesn't re
     expect(second?.number).toBe(2);
     expect((await importGames(file)).message).toContain("already on the leaderboard as someone else");
     expect(loadPlayer()).toEqual(second);
+});
+
+/** The saved game of free play. */
+function freeGame() {
+    const game = parseGame(JSON.parse(localStorage.getItem("scramble.game.saved") ?? "{}").game);
+    if (!game) {
+        throw new Error("no game is saved");
+    }
+    return game;
+}
+
+test("free play counts from the next new game after joining", async () => {
+    await open();
+    await click(button("Free Play"));
+    await click(button("Leaderboard"));
+    expect(dialog()).toContain("No one is ranked yet.");
+    await enterName("Khyber", "Join");
+    expect(dialog()).toContain("The game you're playing now doesn't count here");
+    await click(button("Close"));
+
+    await click(button("New Game"));
+    const {solution, ranked} = freeGame();
+    expect(ranked?.number).toBe(1);
+    await win(winningMovesOf({number: 1, seed: "", solution, ...ranked}));
+    await click(button("Leaderboard"));
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toStartWith("1Khyber (you)");
+    expect(dialog()).toContain("1 player has solved 1 of 1 games");
+    expect(dialog()).not.toContain("doesn't count here");
+    const order = [...document.querySelectorAll<HTMLSelectElement>(".leaderboard select")].at(-1);
+    await act(async () => {
+        if (order) {
+            order.value = "winRate";
+            order.dispatchEvent(new Event("change", {bubbles: true}));
+        }
+        await Bun.sleep(20);
+    });
+    expect(dialog()).toContain("You've solved 1 of 1. Play 5 to be ranked.");
+});
+
+test("free play goes on offline, and its results are sent later", async () => {
+    await open();
+    await click(button("Free Play"));
+    await click(button("Leaderboard"));
+    await enterName("Khyber", "Join");
+    await click(button("Close"));
+    isOnline = false;
+    const numbers: (number | undefined)[] = [];
+    for (let i = 0; i < 4; i++) {
+        await click(button("New Game"));
+        numbers.push(freeGame().ranked?.number);
+        await click(button("Give Up"));
+    }
+    // The games dealt ahead of time run out.
+    expect(numbers).toEqual([1, 2, 3, undefined]);
+    isOnline = true;
+    await click(button("Leaderboard"));
+    expect(dialog()).toContain("1 player has solved 0 of 3 games");
+});
+
+test("the daily puzzle has an all-time leaderboard, and any past day's", async () => {
+    await open();
+    await click(button("Leaderboard"));
+    await enterName("Khyber", "Join");
+    await click(button("Close"));
+    await win();
+    await click(button("Leaderboard"));
+    const input = document.querySelector<HTMLInputElement>('.leaderboard input[type="date"]');
+    expect(input?.value).toBe(day);
+    await click(button("‹"));
+    expect(input?.value).toBe("2026-12-21");
+    expect(requests.at(-1)).toStartWith("GET /");
+    expect(requests).toContain("GET /days/2026-12-21");
+    await click(button("All Time"));
+    expect(rows()[0]).toStartWith("1Khyber (you)");
+    expect(dialog()).toContain("1 player has solved 1 of 1 daily puzzles");
 });

@@ -1,12 +1,20 @@
 import {useEffect, useRef, useState} from "react";
 import {flushSync} from "react-dom";
 import {addToHistory, type FinishedGame, finishedGame} from "./history";
-import {keepResult, sendResults} from "./leaderboard";
+import {keepResult, type ResultOf, sendResults} from "./leaderboard";
 import type {GameState} from "./rules";
 import {saveSession} from "./savedGame";
 import {continueGame, playedFor, type Session, undoSession} from "./session";
 import {submissionOf} from "./submission";
 import {Stopwatch} from "./time";
+
+/** What the leaderboard calls this game, if it can count. */
+function resultOf({daily, lexicon, game: {ranked, solution}}: Session): ResultOf | undefined {
+    if (daily !== undefined) {
+        return {day: daily};
+    }
+    return ranked && {lexicon: lexicon.name, size: solution.length, number: ranked.number};
+}
 
 /** The game being played, which starts out as nothing, and the time spent on it. */
 export function useSession(setHistory: (history: readonly FinishedGame[]) => void) {
@@ -56,8 +64,9 @@ export function useSession(setHistory: (history: readonly FinishedGame[]) => voi
             if (finished) {
                 setHistory(addToHistory(finished));
                 const submission = submissionOf(next.game);
-                if (next.daily !== undefined && submission) {
-                    keepResult(next.daily, submission);
+                const of = resultOf(next);
+                if (of && submission) {
+                    keepResult(of, submission);
                     void sendResults();
                 }
             }

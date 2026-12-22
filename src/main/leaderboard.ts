@@ -1,10 +1,12 @@
+import type {Standing, Standings} from "../../worker/standings";
 import type {Leaderboard, Player, PlayerStats} from "../../worker/store";
 import {isDay} from "./day";
 import {isCount, isObject} from "./savedGame";
-import {trySave} from "./storage";
+import type {BoardKind, StandingsOrder} from "./standings";
+import {loadSaved, trySave} from "./storage";
 import type {Submission} from "./submission";
 
-export type {Leaderboard, Player, PlayerStats};
+export type {Leaderboard, Player, PlayerStats, Standing, Standings};
 
 const apiUrl: string = import.meta.env["VITE_LEADERBOARD_URL"] ?? "https://scramble.khyber-sen.workers.dev";
 
@@ -17,7 +19,9 @@ export interface OwnPlayer extends Player {
 const playerKey = "scramble.player.saved";
 const pendingKey = "scramble.results.saved";
 /** Results are only accepted for about two days, so there's no use for more. */
-const maxPending = 3;
+const maxPendingDays = 3;
+/** Of free play, which don't expire. Only so many are dealt ahead, but for each lexicon and size. */
+const maxPendingGames = 100;
 
 export function parsePlayer(value: unknown): OwnPlayer | undefined {
     if (!isObject(value)) {
@@ -29,17 +33,8 @@ export function parsePlayer(value: unknown): OwnPlayer | undefined {
         : undefined;
 }
 
-function load(key: string): unknown {
-    try {
-        return JSON.parse(localStorage.getItem(key) ?? "null");
-    } catch (e) {
-        console.warn(e);
-        return undefined;
-    }
-}
-
 export function loadPlayer(): OwnPlayer | undefined {
-    return parsePlayer(load(playerKey));
+    return parsePlayer(loadSaved(playerKey));
 }
 
 /** Returns whether it was saved. */
@@ -67,7 +62,8 @@ export class LeaderboardError extends Error {
     }
 }
 
-async function request(method: string, path: string, secret?: string, body?: unknown): Promise<unknown> {
+/** Ask the leaderboard, and return what it answers. */
+export async function request(method: string, path: string, secret?: string, body?: unknown): Promise<unknown> {
     const response = await fetch(`${apiUrl}${path}`, {
         method,
         headers: {
@@ -89,21 +85,39 @@ async function request(method: string, path: string, secret?: string, body?: unk
     throw new LeaderboardError(response.status, `${error["code"]}`, `${error["message"]}`);
 }
 
-interface Pending extends Submission {
-    readonly day: string;
+/** Which game a result is of: a daily puzzle, or one of free play that the leaderboard dealt. */
+export type ResultOf = {readonly day: string} | (BoardKind & {readonly number: number});
+
+type Pending = ResultOf & Submission;
+
+/** Whether it says which game it is of. The leaderboard checks the rest. */
+function isPending(value: unknown): value is Pending {
+    return (
+        isObject(value) &&
+        (isDay(value["day"]) ||
+            (typeof value["lexicon"] === "string" && isCount(value["size"]) && isCount(value["number"])))
+    );
+}
+
+function isSame(a: ResultOf, b: ResultOf): boolean {
+    return "day" in a
+        ? "day" in b && a.day === b.day
+        : !("day" in b) && a.lexicon === b.lexicon && a.size === b.size && a.number === b.number;
 }
 
 function loadPending(): readonly Pending[] {
-    const saved = load(pendingKey);
-    // The leaderboard checks the rest.
-    return Array.isArray(saved) ? saved.filter(value => isObject(value) && isDay(value["day"])) : [];
+    const saved = loadSaved(pendingKey);
+    return Array.isArray(saved) ? saved.filter(isPending) : [];
 }
 
 /** Keep a result until it's sent, which is only once the player has joined. Only a day's first one counts. */
-export function keepResult(day: string, submission: Submission) {
+export function keepResult(of: ResultOf, submission: Submission) {
     const pending = loadPending();
-    if (!pending.some(result => result.day === day)) {
-        trySave(pendingKey, [...pending, {day, ...submission}].slice(-maxPending));
+    if (!pending.some(result => isSame(result, of))) {
+        const all = [...pending, {...of, ...submission}];
+        const days = all.filter(result => "day" in result).slice(-maxPendingDays);
+        const games = all.filter(result => !("day" in result)).slice(-maxPendingGames);
+        trySave(pendingKey, [...days, ...games]);
     }
 }
 
@@ -117,9 +131,14 @@ async function sendAll() {
     if (!player) {
         return;
     }
-    for (const {day, result, time, moves} of loadPending()) {
+    for (const pending of loadPending()) {
         try {
-            await request("POST", `/days/${day}/result`, player.secret, {result, time, moves});
+            if ("day" in pending) {
+                const {day, ...submission} = pending;
+                await request("POST", `/days/${day}/result`, player.secret, submission);
+            } else {
+                await request("POST", "/games/result", player.secret, pending);
+            }
         } catch (e) {
             console.warn(e);
             if (canRetry(e)) {
@@ -129,7 +148,7 @@ async function sendAll() {
         // Load them again, since another can have been added in the meantime.
         trySave(
             pendingKey,
-            loadPending().filter(result => result.day !== day),
+            loadPending().filter(result => !isSame(result, pending)),
         );
     }
 }
@@ -172,6 +191,16 @@ export async function fetchLeaderboard(day: string, player: OwnPlayer | undefine
 
 export async function fetchStats(day: string, {secret}: OwnPlayer): Promise<PlayerStats> {
     return (await request("GET", `/players/me?day=${day}`, secret)) as PlayerStats;
+}
+
+/** The all-time leaderboard of the daily puzzle, or of one kind of free play. */
+export async function fetchStandings(
+    kind: BoardKind | undefined,
+    order: StandingsOrder,
+    player: OwnPlayer | undefined,
+): Promise<Standings> {
+    const query = new URLSearchParams({order, ...(kind && {lexicon: kind.lexicon, size: `${kind.size}`})});
+    return (await request("GET", `/standings/${kind ? "free" : "daily"}?${query}`, player?.secret)) as Standings;
 }
 
 /** What to tell the player about a request that failed. */

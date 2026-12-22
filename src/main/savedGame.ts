@@ -63,7 +63,7 @@ export function parseGame(value: unknown): GameState | undefined {
     if (!isObject(value)) {
         return undefined;
     }
-    const {solution, words, steps, undoneShuffles, numMoves, time, outcome} = value;
+    const {solution, words, steps, undoneShuffles, numMoves, time, outcome, ranked} = value;
     if (
         !isBoard(solution) ||
         !isBoardOf(words, solution) ||
@@ -91,7 +91,13 @@ export function parseGame(value: unknown): GameState | undefined {
         numMoves,
         time,
         outcome,
+        // Without it, the game just doesn't count.
+        ...(isRanked(ranked) && {ranked: {number: ranked.number, seed: ranked.seed}}),
     };
+}
+
+function isRanked(value: unknown): value is NonNullable<GameState["ranked"]> {
+    return isObject(value) && isCount(value["number"]) && typeof value["seed"] === "string";
 }
 
 function parseStep(value: unknown, solution: readonly string[]): Step | undefined {

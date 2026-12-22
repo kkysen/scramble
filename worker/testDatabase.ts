@@ -1,5 +1,5 @@
 import {Database as Sqlite} from "bun:sqlite";
-import {readFileSync} from "node:fs";
+import {readdirSync, readFileSync} from "node:fs";
 import type {Database, SqlValue, Statement} from "./store";
 
 class TestStatement implements Statement {
@@ -29,7 +29,10 @@ export class TestDatabase implements Database {
     constructor() {
         // D1 always has this on.
         this.sqlite.run("PRAGMA foreign_keys = ON");
-        this.sqlite.run(readFileSync(new URL("migrations/0001_init.sql", import.meta.url), "utf8"));
+        const migrations = new URL("migrations/", import.meta.url);
+        for (const name of readdirSync(migrations).sort()) {
+            this.sqlite.run(readFileSync(new URL(name, migrations), "utf8"));
+        }
     }
 
     prepare(sql: string): TestStatement {

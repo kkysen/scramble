@@ -7,6 +7,9 @@
     "preview_urls": false,
     // Its logs would store the IP addresses of players.
     "observability": {"enabled": false},
+    // The lexicons, split into small files, so that checking a word reads only one of them.
+    "build": {"command": "bun worker/splitLexicons.ts"},
+    "assets": {"directory": "lexicons", "binding": "ASSETS"},
     "d1_databases": [
         {
             "binding": "DB",
@@ -20,5 +23,7 @@
     "ratelimits": [
         {"name": "JOIN_LIMIT", "namespace_id": "1001", "simple": {"limit": 20, "period": 60}},
         {"name": "SUBMIT_LIMIT", "namespace_id": "1002", "simple": {"limit": 10, "period": 60}},
+        // Free play, for each game begun and each one finished.
+        {"name": "GAME_LIMIT", "namespace_id": "1003", "simple": {"limit": 60, "period": 60}},
     ],
 }

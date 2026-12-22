@@ -1,5 +1,6 @@
 import {expect, test} from "bun:test";
 import {type Bindings, handle, networkOf} from "./api";
+import {testAssets} from "./testAssets";
 import {TestDatabase} from "./testDatabase";
 import {winningMoves} from "./testMoves";
 
@@ -9,7 +10,13 @@ const win = {result: "won", time: 60_000, moves: winningMoves(day)};
 
 function makeEnv(success = true): Bindings & {readonly DB: TestDatabase} {
     const limiter = {limit: async () => ({success})};
-    return {DB: new TestDatabase(), JOIN_LIMIT: limiter, SUBMIT_LIMIT: limiter};
+    return {
+        DB: new TestDatabase(),
+        JOIN_LIMIT: limiter,
+        SUBMIT_LIMIT: limiter,
+        GAME_LIMIT: limiter,
+        ASSETS: testAssets,
+    };
 }
 
 interface Options {

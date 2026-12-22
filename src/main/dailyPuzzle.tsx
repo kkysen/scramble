@@ -48,7 +48,7 @@ export const DailyPuzzle: FC<{
         <>
             <div className="day">
                 {describeDay(day)}
-                <LeaderboardButton today={day} />
+                <LeaderboardButton shown={{today: day}} />
             </div>
             {session && (
                 <Game

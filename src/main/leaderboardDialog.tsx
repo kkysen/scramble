@@ -5,6 +5,7 @@ import {
     describeError,
     describePlayer,
     fetchLeaderboard,
+    fetchStandings,
     fetchStats,
     joinLeaderboard,
     type Leaderboard,
@@ -14,8 +15,12 @@ import {
     type PlayerStats,
     rename,
     sendResults,
+    type Standings,
 } from "./leaderboard";
+import {beginRanked} from "./rankedGames";
 import {countMoves, describeScore} from "./rules";
+import {type BoardKind, minRankedSize, type StandingsOrder} from "./standings";
+import {KindSelect, OrderSelect, StandingsTable} from "./standingsView";
 import {formatTime} from "./time";
 
 type Averages = Pick<Leaderboard, "averageMoves" | "averageTime">;
@@ -160,20 +165,49 @@ const Joined: FC<{
     );
 };
 
+/** What to open on: the daily puzzle, or free play, and whether the game being played counts for it. */
+type Shown = {readonly today: string} | {readonly kind: BoardKind; readonly isRanked: boolean};
+
+const DayResults: FC<{board: Leaderboard}> = ({board}) => {
+    const average = describeAverage(board);
+    const numPlayers = board.won + board.gaveUp;
+    return (
+        <>
+            <Ranking board={board} />
+            <p>
+                Solved by {board.won} of {numPlayers} {numPlayers === 1 ? "player" : "players"} on the leaderboard
+                {average !== undefined && `, in ${average} on average`}. They've solved {board.allTimeWon} daily{" "}
+                {board.allTimeWon === 1 ? "puzzle" : "puzzles"} in all.
+            </p>
+            {board.you?.result === "gaveUp" && (
+                <p>You gave up in {countMoves(board.you.numMoves)}, which isn't ranked.</p>
+            )}
+        </>
+    );
+};
+
 interface Loaded {
-    readonly day: string;
-    readonly board: Leaderboard;
-    readonly stats: PlayerStats | undefined;
+    /** What was asked for. */
+    readonly key: string;
+    readonly board?: Leaderboard;
+    readonly standings?: Standings;
+    readonly stats?: PlayerStats | undefined;
 }
 
-const Contents: FC<{today: string}> = ({today}) => {
+const Contents: FC<{shown: Shown}> = ({shown}) => {
+    const today = "today" in shown ? shown.today : undefined;
+    // The day whose ranking is shown, or nothing for all time.
     const [day, setDay] = useState(today);
+    const [order, setOrder] = useState<StandingsOrder>("best");
+    const [kind, setKind] = useState(
+        "kind" in shown ? {...shown.kind, size: Math.max(shown.kind.size, minRankedSize)} : undefined,
+    );
     const [player, setPlayer] = useState(loadPlayer);
     const [loaded, setLoaded] = useState<Loaded | undefined>();
     const [message, setMessage] = useState("");
     const [busy, setBusy] = useState(false);
-    const board = loaded?.day === day ? loaded.board : undefined;
-    const average = board && describeAverage(board);
+    const key = JSON.stringify(day ?? [order, kind]);
+    const {board, standings} = loaded?.key === key ? loaded : {};
 
     useEffect(() => {
         let isCurrent = true;
@@ -181,12 +215,14 @@ const Contents: FC<{today: string}> = ({today}) => {
             try {
                 // So that the player's own result is there.
                 await sendResults();
-                const [board, stats] = await Promise.all([
-                    fetchLeaderboard(day, player),
-                    player && fetchStats(today, player),
+                const [results, stats] = await Promise.all([
+                    day === undefined
+                        ? fetchStandings(kind, order, player).then(standings => ({standings}))
+                        : fetchLeaderboard(day, player).then(board => ({board})),
+                    player && today !== undefined ? fetchStats(today, player) : undefined,
                 ]);
                 if (isCurrent) {
-                    setLoaded({day, board, stats});
+                    setLoaded({key, ...results, stats});
                 }
             } catch (e) {
                 if (isCurrent) {
@@ -201,7 +237,7 @@ const Contents: FC<{today: string}> = ({today}) => {
         return () => {
             isCurrent = false;
         };
-    }, [day, today, player]);
+    }, [key, day, order, kind, today, player]);
 
     /** Do something that can change who the player is. */
     async function change(action: () => Promise<unknown>) {
@@ -216,32 +252,60 @@ const Contents: FC<{today: string}> = ({today}) => {
         setPlayer(loadPlayer());
     }
 
+    /** Show something else, which can work even if the last one didn't. */
+    function show(change: () => void) {
+        setMessage("");
+        change();
+    }
+
+    async function join(name: string) {
+        await joinLeaderboard(name);
+        if ("kind" in shown) {
+            // So that the next game already counts.
+            await beginRanked(shown.kind, 0);
+        }
+    }
+
     return (
         <>
-            <DayPicker
-                day={day}
-                today={today}
-                onChange={day => {
-                    setMessage("");
-                    setDay(day);
-                }}
-            />
-            {board && (
-                <>
-                    <Ranking board={board} />
-                    <p>
-                        Solved by {board.won} of {board.won + board.gaveUp}{" "}
-                        {board.won + board.gaveUp === 1 ? "player" : "players"} on the leaderboard
-                        {average !== undefined && `, in ${average} on average`}. They've solved {board.allTimeWon} daily{" "}
-                        {board.allTimeWon === 1 ? "puzzle" : "puzzles"} in all.
-                    </p>
-                    {board.you?.result === "gaveUp" && (
-                        <p>You gave up in {countMoves(board.you.numMoves)}, which isn't ranked.</p>
-                    )}
-                </>
+            {today !== undefined && (
+                <div className="modes" role="group" aria-label="Period">
+                    <button aria-pressed={day !== undefined} onClick={() => show(() => setDay(today))}>
+                        By Day
+                    </button>
+                    <button aria-pressed={day === undefined} onClick={() => show(() => setDay(undefined))}>
+                        All Time
+                    </button>
+                </div>
             )}
-            {!board && message === "" && <p>Loading...</p>}
+            {today !== undefined && day !== undefined ? (
+                <DayPicker day={day} today={today} onChange={day => show(() => setDay(day))} />
+            ) : (
+                <div className="options">
+                    {kind && (
+                        <KindSelect
+                            kind={kind}
+                            kinds={loaded?.standings?.kinds ?? []}
+                            onChange={kind => show(() => setKind(kind))}
+                        />
+                    )}
+                    <OrderSelect order={order} onChange={order => show(() => setOrder(order))} />
+                </div>
+            )}
+            {board && <DayResults board={board} />}
+            {standings && (
+                <StandingsTable standings={standings} order={order} noun={kind ? "games" : "daily puzzles"} />
+            )}
+            {!board && !standings && message === "" && <p>Loading...</p>}
             <p role="status">{message}</p>
+            {player && "kind" in shown && !shown.isRanked && (
+                <p>
+                    The game you're playing now doesn't count here
+                    {shown.kind.size < minRankedSize
+                        ? `, since it's smaller than size ${minRankedSize}.`
+                        : ", but new ones do while you're online."}
+                </p>
+            )}
             {player ? (
                 <Joined
                     // So that it goes back to the start after a change.
@@ -255,23 +319,19 @@ const Contents: FC<{today: string}> = ({today}) => {
             ) : (
                 <>
                     <p>
-                        Join to be ranked. That sends your name, and the result and moves of each daily puzzle you
-                        finish, starting with the latest. Everyone can see your name, moves, time, and streak.
+                        Join to be ranked. That sends your name, and the result and moves of each game you finish: daily
+                        puzzles, starting with the latest, and free play, starting with your next new game, where
+                        skipping a game counts as not solving it. Everyone can see your name, results, and streak.
                     </p>
-                    <NameForm
-                        initial=""
-                        label="Join"
-                        disabled={busy}
-                        onSubmit={name => change(() => joinLeaderboard(name))}
-                    />
+                    <NameForm initial="" label="Join" disabled={busy} onSubmit={name => change(() => join(name))} />
                 </>
             )}
         </>
     );
 };
 
-/** The rankings of each day, behind a button. Nothing is sent or loaded until it's opened. */
-export const LeaderboardButton: FC<{today: string}> = ({today}) => {
+/** The rankings, behind a button. Nothing is sent or loaded until it's opened. */
+export const LeaderboardButton: FC<{shown: Shown}> = ({shown}) => {
     const dialog = useRef<HTMLDialogElement>(null);
     // Counted so that each time it's opened, it loads again.
     const [numOpened, setNumOpened] = useState(0);
@@ -294,7 +354,7 @@ export const LeaderboardButton: FC<{today: string}> = ({today}) => {
                 onClose={() => setIsOpen(false)}
             >
                 <h2 id="leaderboard-title">Leaderboard</h2>
-                {isOpen && <Contents key={numOpened} today={today} />}
+                {isOpen && <Contents key={numOpened} shown={shown} />}
                 <form method="dialog">
                     <button>Close</button>
                 </form>

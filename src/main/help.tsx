@@ -47,8 +47,10 @@ export const Help: FC = () => {
                         to keep your streak. Giving up breaks it. In free play, you can play as many games as you like.
                     </li>
                     <li>
-                        The leaderboard ranks each daily puzzle by fewest moves, and then fastest time. Nothing about
-                        you is sent to it unless you join.
+                        The leaderboard ranks each daily puzzle by fewest moves, and then fastest time. All-time ones
+                        rank the daily puzzles, and free play for each lexicon and size, by best score, most solved,
+                        average, or win rate. Skipping a game there counts as not solving it. Nothing about you is sent
+                        unless you join.
                     </li>
                     <li>
                         The clock button shows your past games and their boards, which are kept in this browser. You can

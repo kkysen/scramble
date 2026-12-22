@@ -1,5 +1,6 @@
 import {type Position, swapLetters} from "./letters";
 import {shuffled} from "./shuffle";
+import type {DealtGame} from "./standings";
 import {formatTime, wholeSeconds} from "./time";
 
 /** What the board was before a change, to undo it. */
@@ -55,6 +56,8 @@ export interface GameState {
     readonly time: number;
     /** Set once the game ends, and then never changed, whatever happens to the board. */
     readonly outcome: Outcome | undefined;
+    /** Its number and seed, if it's a game of free play that the leaderboard dealt. */
+    readonly ranked?: Pick<DealtGame, "number" | "seed">;
 }
 
 /** Shuffle all the letters together, and deal them back out into words of the same lengths. */

@@ -8,5 +8,5 @@
         "outDir": "../.scratch/worker"
     },
     "include": [".", "../src/main/*.ts"],
-    "exclude": ["../src/main/*.test.ts", ".wrangler"]
+    "exclude": ["../src/main/*.test.ts", ".wrangler", "lexicons"]
 }

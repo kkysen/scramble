@@ -263,6 +263,15 @@ dialog li + li {
     font-size: 1rem;
 }
 
+.leaderboard .modes {
+    justify-content: center;
+}
+
+.leaderboard .options {
+    margin: 0.5rem 0;
+    text-align: left;
+}
+
 .leaderboard .name {
     position: static;
     display: flex;

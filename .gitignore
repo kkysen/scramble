@@ -20,3 +20,6 @@
 
 # local Worker database
 /worker/.wrangler
+
+# lexicons split into files for the Worker
+/worker/lexicons

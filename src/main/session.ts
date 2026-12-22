@@ -13,7 +13,8 @@ import {
     startGame,
     undo,
 } from "./rules";
-import {shuffleSeeded} from "./seeded";
+import {dealSeeded, shuffleSeeded} from "./seeded";
+import type {DealtGame} from "./standings";
 
 export interface Playing {
     readonly lexicon: Lexicon;
@@ -31,7 +32,7 @@ export interface Session extends Playing {
 }
 
 /** The largest size, up to this one, that the lexicon has words for. */
-function playableSize(lexicon: Lexicon, size: number): number {
+export function playableSize(lexicon: Lexicon, size: number): number {
     return Math.min(size, lexicon.consecutiveLengths().length);
 }
 
@@ -40,17 +41,19 @@ function checked(lexicon: Lexicon, game: GameState): GameState {
     return checkWin(game, word => lexicon.checkWord(word));
 }
 
-function play(lexicon: Lexicon, size: number): Playing {
-    const game = startGame(lexicon.randomWords(playableSize(lexicon, size)));
+function play(lexicon: Lexicon, size: number, dealt: DealtGame | undefined): Playing {
+    const game = dealt
+        ? {...dealSeeded(dealt.solution, dealt.seed), ranked: {number: dealt.number, seed: dealt.seed}}
+        : startGame(lexicon.randomWords(playableSize(lexicon, size)));
     return {lexicon, size, game: checked(lexicon, game)};
 }
 
-/** Go on with a saved game if it's of this size. Otherwise, start a new one. */
-export function openSession(lexicon: Lexicon, size: number, saved: GameState | undefined): Session {
+/** Go on with a saved game if it's of this size. Otherwise, start the one `dealt`, or without that, a random one. */
+export function openSession(lexicon: Lexicon, size: number, saved: GameState | undefined, dealt?: DealtGame): Session {
     if (saved?.words.length === playableSize(lexicon, size)) {
         return {lexicon, size, game: checked(lexicon, saved), previous: undefined};
     }
-    return {...play(lexicon, size), previous: undefined};
+    return {...play(lexicon, size, dealt), previous: undefined};
 }
 
 /** Go on with the saved daily puzzle of `day`, or start it. */
@@ -60,14 +63,20 @@ export function openDaily(lexicon: Lexicon, day: string, saved: GameState | unde
 }
 
 export function shuffleSession({daily}: Session, game: GameState): GameState {
-    return daily === undefined ? shuffleGame(game) : shuffleSeeded(game, daily);
+    const seed = daily ?? game.ranked?.seed;
+    return seed === undefined ? shuffleGame(game) : shuffleSeeded(game, seed);
 }
 
-/** Start a new game, keeping the last one to go back to. */
-export function startNext({lexicon, size, game}: Session, nextLexicon: Lexicon, nextSize: number): Session {
+/** Start a new game, the one `dealt` if there is one, keeping the last one to go back to. */
+export function startNext(
+    {lexicon, size, game}: Session,
+    nextLexicon: Lexicon,
+    nextSize: number,
+    dealt?: DealtGame,
+): Session {
     // So that going back to it doesn't animate its last swap again.
     const previous = {lexicon, size, game: {...game, selected: undefined, lastSwap: undefined}};
-    return {...play(nextLexicon, nextSize), previous};
+    return {...play(nextLexicon, nextSize, dealt), previous};
 }
 
 /** Go on to the next state of the same game. */

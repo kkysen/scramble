@@ -133,6 +133,8 @@ export async function deletePlayer(db: Database, {key}: KnownPlayer): Promise<vo
     // The triggers take the results off the totals.
     await db.batch([
         db.prepare("DELETE FROM results WHERE player_id = ?1").bind(key),
+        db.prepare("DELETE FROM free_games WHERE player_id = ?1").bind(key),
+        db.prepare("DELETE FROM standings WHERE player_id = ?1").bind(key),
         db.prepare("DELETE FROM players WHERE id = ?1").bind(key),
     ]);
 }
