@@ -12,7 +12,7 @@ class FileHandle extends LexiconMetadataImpl<LexiconMetadata> implements Lexicon
     getCached(): undefined {}
 
     get(): Lexicon {
-        const text = readFileSync(join(import.meta.dir, `../public/lexicons/${this.name}.txt`), "utf8");
+        const text = readFileSync(join(import.meta.dir, `../lexicons/${this.name}.txt`), "utf8");
         return new Lexicon(this, text.split("\n"));
     }
 }

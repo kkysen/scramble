@@ -46,22 +46,21 @@ async function versionIcons(outDir: string) {
 
 /**
  * Pack the lexicons for `src/main/lexicons.ts` to download.
- * The unpacked ones are still deployed too, since older versions of the app download those until they update.
  */
 function packLexicons(): Plugin {
-    let publicDir = "";
+    let root = "";
     let outDir = "";
     let urlPrefix = "";
 
     async function pack(name: string): Promise<string> {
-        const text = await readFile(join(publicDir, "lexicons", `${name}.txt`), "utf8");
+        const text = await readFile(join(root, "lexicons", `${name}.txt`), "utf8");
         return packWords(text.split("\n"));
     }
 
     return {
         name: "pack-lexicons",
         configResolved(config) {
-            publicDir = config.publicDir;
+            root = config.root;
             outDir = join(config.root, config.build.outDir);
             urlPrefix = `${config.base}lexicons/packed/`;
         },

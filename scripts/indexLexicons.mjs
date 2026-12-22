@@ -5,7 +5,7 @@ import {main} from "./run.mjs";
 import {capitalize} from "./util.mjs";
 
 async function indexLexicons() {
-    const dir = "./public/lexicons";
+    const dir = "./lexicons";
     const paths = (await fsp.readdir(dir)).sort();
     const promises = paths
         .map(fileName => {

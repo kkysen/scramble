@@ -1,4 +1,4 @@
-import text from "../public/lexicons/American English.txt";
+import text from "../lexicons/American English.txt";
 import {dailyLexiconName} from "../src/main/daily";
 import {Lexicon, type LexiconMetadata, LexiconMetadataImpl} from "../src/main/lexicon";
 import {lexiconIndex} from "../src/main/lexiconIndex";

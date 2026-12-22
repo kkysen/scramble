@@ -67,7 +67,7 @@ bunx wrangler deploy --config worker/wrangler.jsonc
 
 ## Lexicons
 
-The lexicons are the word lists in `public/lexicons/`.
+The lexicons are the word lists in `lexicons/`.
 The app downloads packed copies of them, which `vite.config.ts` makes with `src/main/packedLexicon.ts`,
 and which are over 3 times smaller once compressed.
 These [`just`](https://just.systems) recipes manage them:

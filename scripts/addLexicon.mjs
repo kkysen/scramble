@@ -33,7 +33,7 @@ async function addLexicon(name, path) {
                 return ["a", "I", ...words.filter(s => s.length !== 1)];
             }),
     );
-    await fsp.writeFile(`./public/lexicons/${name}.txt`, words);
+    await fsp.writeFile(`./lexicons/${name}.txt`, words);
 }
 
 main(async ([name, path]) => {
