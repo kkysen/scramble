@@ -18,7 +18,8 @@
         "dev": "vite",
         "build": "vite build",
         "preview": "vite preview",
-        "test:e2e": "bun run build && playwright test"
+        "test:e2e": "bun run build && playwright test --project chromium",
+        "test:e2e:all": "bun run build && playwright test"
     },
     "dependencies": {
         "react": "^19.3.1",

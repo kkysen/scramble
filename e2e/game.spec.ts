@@ -5,24 +5,35 @@ async function mockLexicon(page: Page, name: string, words: readonly string[]) {
     await page.route(`**/lexicons/${encodeURIComponent(name)}.txt*`, route => route.fulfill({body: words.join("\n")}));
 }
 
-/** Open the page, with a board that is a, at, and tea once it's solved, but isn't yet. */
+/** Make every page load deal the same boards. None of the first few of a, at, and tea start solved. */
+async function seedRandom(page: Page) {
+    await page.addInitScript(() => {
+        let state = 1;
+        Math.random = () => {
+            state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+            return state / 0x80000000;
+        };
+    });
+}
+
+async function unsolvedLetters(page: Page): Promise<Locator> {
+    const letters = page.getByTestId("letter");
+    // If the app starts to use random numbers differently, choose another seed that gives an unsolved board.
+    await expect(letters).toHaveText([..."TEAATA"]);
+    return letters;
+}
+
+/** Open the page, with an unsolved board of a, at, and tea. */
 async function openUnsolved(page: Page): Promise<Locator> {
     await page.goto("");
-    const letters = page.getByTestId("letter");
-    await expect(letters).toHaveCount(6);
-    // Boards can start solved, or with the first and last letters the same.
-    // Start over until one isn't, rather than shuffle it, which would keep a win and leave steps to undo.
-    await expect(async () => {
-        const [first, , , , , last] = await letters.allInnerTexts();
-        const isUsable = first === "T" && last === "A";
-        if (!isUsable) {
-            await page.evaluate(() => localStorage.removeItem("scramble.game.saved"));
-            await page.reload();
-            await expect(letters).toHaveCount(6);
-        }
-        expect(isUsable).toBe(true);
-    }).toPass({intervals: [10]});
-    return letters;
+    return unsolvedLetters(page);
+}
+
+/** Drop the game being played, and open the page again with the same board as at first. */
+async function startOver(page: Page): Promise<Locator> {
+    await page.evaluate(() => localStorage.removeItem("scramble.game.saved"));
+    await page.reload();
+    return unsolvedLetters(page);
 }
 
 async function swapLetters(letters: Locator, i: number, j: number) {
@@ -69,6 +80,7 @@ async function center(locator: Locator): Promise<{x: number; y: number}> {
 }
 
 test.beforeEach(async ({page}) => {
+    await seedRandom(page);
     await mockLexicon(page, "American English", ["a", "at", "tea"]);
 });
 
@@ -103,6 +115,7 @@ for (const {speed, steps} of [
     {speed: "in one flick", steps: 1},
 ]) {
     test(`dragging a letter onto another ${speed} swaps them, and isn't a tap`, async ({page}) => {
+        await page.emulateMedia({reducedMotion: "no-preference"});
         const letters = await openUnsolved(page);
         const before = await letters.allInnerTexts();
         const from = await center(letters.nth(0));
@@ -196,12 +209,8 @@ test("shuffles undo one by one, from the button and the keyboard, and give their
         await undo();
         await expect(letters).toHaveText(boards[1 - i] ?? []);
     }
-    // A shuffle can end the game by chance, and then its score stays, and everything can be undone.
-    const status = page.getByRole("status");
-    if (!(await status.innerText()).includes("won")) {
-        await expect(status).toContainText(/1 move\b/);
-        await expect(page.getByRole("button", {name: "Undo"})).toBeDisabled();
-    }
+    await expect(page.getByRole("status")).toContainText(/1 move\b/);
+    await expect(page.getByRole("button", {name: "Undo"})).toBeDisabled();
 });
 
 test("a swap can't be undone mid-game", async ({page}) => {
@@ -222,7 +231,6 @@ test("undo goes back to the game before New Game, after undoing its shuffles", a
     await shuffle(page);
     const undo = page.getByRole("button", {name: "Undo"});
     await undo.click();
-    // The new game can start solved, and then its shuffle is all there is to step through.
     await expect(letters).toHaveText(first);
     await undo.click();
     await expect(letters).toHaveText(before);
@@ -307,13 +315,11 @@ test("a game goes on after a reload, and its shuffles can still be undone", asyn
     await expect(page.getByRole("status")).toContainText(/2 moves\b/);
     await page.getByRole("button", {name: "Undo"}).click();
     await expect(letters).toHaveText(before);
-    // Shuffling again gives the same board, unless the shuffle won by chance, which ends that.
-    if (!(await page.getByRole("status").innerText()).includes("won")) {
-        await page.reload();
-        await expect(letters).toHaveText(before);
-        await page.getByRole("button", {name: "Shuffle"}).click();
-        await expect(letters).toHaveText(after);
-    }
+    // Shuffling again gives the same board, even after a reload.
+    await page.reload();
+    await expect(letters).toHaveText(before);
+    await page.getByRole("button", {name: "Shuffle"}).click();
+    await expect(letters).toHaveText(after);
 });
 
 test("a finished game is resumed, and can still be undone", async ({page}) => {
@@ -337,7 +343,7 @@ test("past games are kept with their boards", async ({page}) => {
     // What happens after the end isn't another game.
     await page.getByRole("button", {name: "Undo"}).click();
     await solve(letters);
-    await openUnsolved(page);
+    await startOver(page);
     await solve(letters);
     await expect(page.getByRole("status")).toContainText("You won in");
     await page.reload();
@@ -416,7 +422,7 @@ test("a win that beats the best score says so, and the best stays after a reload
         };
         localStorage.setItem("scramble.history.saved", JSON.stringify([game]));
     });
-    const letters = await openUnsolved(page);
+    const letters = await startOver(page);
     const best = page.locator(".best");
     await expect(best).toHaveText("Best: 99 moves");
     await solve(letters);
@@ -432,7 +438,7 @@ test("the first win is the best score, and giving up isn't one", async ({page}) 
     await openUnsolved(page);
     await page.getByRole("button", {name: "Give Up"}).click();
     await expect(page.locator(".best")).toBeEmpty();
-    await solve(await openUnsolved(page));
+    await solve(await startOver(page));
     await expect(page.locator(".best")).toContainText("Best: ");
     await expect(page.getByRole("status")).not.toContainText("New best!");
 });

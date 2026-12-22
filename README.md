@@ -26,6 +26,8 @@ bun install
 | `bun lint`          | Lint                                               |
 | `bun fmt`           | Format                                             |
 
+`bun run test:e2e` only tests Chromium, to be quick.
+`bun run test:e2e:all` tests Firefox and WebKit too, like CI does on every push.
 Before the first `bun run test:e2e`, install its browsers with `bunx playwright install chromium firefox webkit`.
 
 The version in the corner is `major.minor` from `package.json`, then the number of commits.
