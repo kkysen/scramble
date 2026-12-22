@@ -36,7 +36,8 @@ All the current lexicons stay for now, with English the first to improve.
 - Par is the fewest swaps from the first board to the hidden words, so it can be beaten with other words.
 - The number of solutions and the fewest possible moves show during the whole game, which is an acceptable hint.
   Both are worked out in the background, for up to a second, and then show what was found so far.
-  If the fewest moves aren't certain by then, it looks for fewer for another second and a half.
+  If the fewest moves aren't certain by then, it looks for fewer for about two more seconds,
+  and then shows a range, from what no solution can beat to the best one found.
 - The timer only runs while the game is shown, and Undo doesn't take time back.
 - Every game won or given up on is kept with its boards, in the browser only.
   The installed app asks the browser never to clear them, and otherwise only a button does.

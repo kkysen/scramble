@@ -1,4 +1,5 @@
 import {expect, test} from "bun:test";
+import {leastMoves} from "./bound";
 import {improveMoves} from "./improve";
 import {startGame} from "./rules";
 import {solve, wordsToTry} from "./solver";
@@ -17,7 +18,7 @@ function randomPuzzle(size: number, numWords: number) {
     return {board, solution, words: wordsToTry(board, length => allWords[length - 1] ?? [])};
 }
 
-test("it finds a solution, but never fewer moves than are possible", () => {
+test("the fewest moves are never more than it finds, or less than the bound", () => {
     let numFewest = 0;
     for (let i = 0; i < 10; i++) {
         const puzzle = randomPuzzle(5, 40);
@@ -26,6 +27,9 @@ test("it finds a solution, but never fewer moves than are possible", () => {
         const found = improveMoves(puzzle, 20);
         expect(found).toBeGreaterThanOrEqual(fewestMoves);
         expect(found).toBeLessThanOrEqual(fewestSwaps(puzzle.board, puzzle.solution));
+        const least = leastMoves(puzzle, 20);
+        expect(least).toBeGreaterThan(0);
+        expect(least).toBeLessThanOrEqual(fewestMoves);
         if (found === fewestMoves) {
             numFewest++;
         }
@@ -42,4 +46,5 @@ test("it finds fewer moves than par on a board that's too big to go through", ()
 test("hidden words that aren't in the lexicon any more are still a solution", () => {
     const puzzle = {board: ["t", "ea", "ata"], solution: ["a", "at", "tea"], words: [["a"], ["at"], []]};
     expect(improveMoves(puzzle, 20)).toBe(3);
+    expect(leastMoves(puzzle, 20)).toBe(0);
 });

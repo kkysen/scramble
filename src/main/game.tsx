@@ -28,10 +28,18 @@ import {
     statusOf,
     undoSession,
 } from "./session";
+import type {Answer} from "./solver";
 import {fewestSwaps} from "./swaps";
 import {Stopwatch} from "./time";
 import {Timer} from "./timer";
 import {useAnswer} from "./useAnswer";
+
+function describeFewest({fewestMoves, isFewest, leastMoves}: Answer): string {
+    if (isFewest) {
+        return `${fewestMoves}`;
+    }
+    return leastMoves ? `${leastMoves} to ${fewestMoves}` : `${fewestMoves} or fewer`;
+}
 
 const Game: FC<{
     session: Session;
@@ -100,12 +108,7 @@ const Game: FC<{
                 <button className="par" popoverTarget="about-par">
                     Par: {par}
                 </button>
-                {answer && (
-                    <span className="fewest">
-                        Fewest possible: {answer.fewestMoves}
-                        {!answer.isFewest && " or fewer"}
-                    </span>
-                )}
+                {answer && <span className="fewest">Fewest possible: {describeFewest(answer)}</span>}
                 {answer && (
                     <span className="solutions">
                         {!answer.countedAll && "At least "}

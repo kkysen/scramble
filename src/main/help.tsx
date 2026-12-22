@@ -8,8 +8,9 @@ export const AboutPar: FC = () => (
             words count too, and some can be closer.
         </p>
         <p>
-            <b>Fewest possible</b> is the fewest swaps to any words in the lexicon, so you can't beat it. But if it says
-            "or fewer", there wasn't time to check them all, and you might.
+            <b>Fewest possible</b> is the fewest swaps to any words in the lexicon, so you can't beat it. On big boards,
+            there isn't time to check them all, so "20 to 25" means that 25 swaps are enough, and fewer than 20 never
+            are.
         </p>
     </>
 );

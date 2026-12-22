@@ -16,6 +16,8 @@ export interface Answer {
     /** The fewest swaps to any of them, or if it ran out of time, the fewest that it found. */
     readonly fewestMoves: number;
     readonly isFewest: boolean;
+    /** No solution takes fewer swaps than this, if it's known. */
+    readonly leastMoves?: number;
 }
 
 function countLetters(letters: Iterable<string>): Map<string, number> {
