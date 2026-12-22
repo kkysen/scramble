@@ -22,6 +22,9 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata> extends LexiconMetadat
     
     private async fetch(): Promise<Lexicon<Metadata>> {
         const response = await fetch(this.url);
+        if (!response.ok) {
+            throw new Error(`the ${this} failed to download: HTTP ${response.status}`);
+        }
         const text = await response.text();
         if (text.startsWith("<!DOCTYPE html>")) {
             throw new Error(`the ${this} doesn't actually exist on the server`);
@@ -46,7 +49,11 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata> extends LexiconMetadat
         }
         const lexiconPromise = this.fetch();
         this.lexicon = lexiconPromise;
-        lexiconPromise.then(lexicon => this.lexicon = lexicon);
+        lexiconPromise.then(
+            lexicon => this.lexicon = lexicon,
+            // Forget the failure, so that the next `get` tries again. The caller handles the error itself.
+            () => this.lexicon = undefined,
+        );
         return lexiconPromise;
     }
     

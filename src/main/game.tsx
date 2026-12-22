@@ -62,20 +62,34 @@ const NewGameChooser: FC<{
     })();
     
     const [lexiconHandle, setLexiconHandle] = useState(starting.lexiconHandle);
-    const [lexicon, setLexicon] = useState(starting.lexiconHandle.getCached());
+    const [loaded, setLoaded] = useState(starting.lexiconHandle.getCached());
+    const [failed, setFailed] = useState(false);
+    const [numRetries, setNumRetries] = useState(0);
     const [size, setSize] = useState(starting.size);
     
+    // The last loaded lexicon stays in `loaded` while a newly chosen one loads, but it can't be played anymore.
+    const lexicon = loaded?.handle === lexiconHandle ? loaded : undefined;
+    
     useEffect(() => {
-        // so that an old chosen size doesn't go chosen with a wrong lexicon
-        setSize(undefined);
-        
-        const newLexicon = lexiconHandle.get();
-        if (newLexicon instanceof Promise) {
-            newLexicon.then(setLexicon);
-        } else {
-            setLexicon(newLexicon);
-        }
-    }, [lexiconHandle]);
+        let isCurrent = true;
+        (async () => {
+            try {
+                const newLexicon = await lexiconHandle.get();
+                if (isCurrent) {
+                    setLoaded(newLexicon);
+                }
+            } catch (e) {
+                console.error(e);
+                if (isCurrent) {
+                    setFailed(true);
+                }
+            }
+        })();
+        return () => {
+            // Another lexicon was chosen, so ignore this one if it finishes later.
+            isCurrent = false;
+        };
+    }, [lexiconHandle, numRetries]);
     
     useEffect(() => {
         if (lexicon) {
@@ -100,8 +114,24 @@ const NewGameChooser: FC<{
             label="Lexicon"
             options={[...lexicons].map(e => ({value: e.name, label: e.label()}))}
             value={lexiconHandle.name}
-            onChange={name => setLexiconHandle(lexicons.tryGet(name))}
+            onChange={name => {
+                setLexiconHandle(lexicons.tryGet(name));
+                setFailed(false);
+                // so that an old chosen size doesn't go chosen with a wrong lexicon
+                setSize(undefined);
+            }}
         />
+        {!lexicon && !failed && <div role="status">Loading...</div>}
+        {failed && <div role="alert">
+            This lexicon failed to load.{" "}
+            <button
+                onClick={() => {
+                    setFailed(false);
+                    setNumRetries(numRetries + 1);
+                }}>
+                Try Again
+            </button>
+        </div>}
         {lexicon && <Select
             label="Size"
             options={lexicon.consecutiveLengths().map(e => ({value: `${e}`, label: `${e}`}))}
