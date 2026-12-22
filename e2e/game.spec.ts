@@ -123,6 +123,13 @@ test("a whole game, by mouse and keyboard, across reloads", async ({page}) => {
     await expect(status).toContainText("You won in 3 moves and 0:0");
     // The background worker solves it too.
     await expect(page.getByText("Fewest possible: 3")).toBeVisible();
+    // Tapping par explains it.
+    const aboutPar = page.locator("#about-par");
+    await expect(aboutPar).toBeHidden();
+    await page.getByRole("button", {name: "Par: 3"}).click();
+    await expect(aboutPar).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(aboutPar).toBeHidden();
     // Christmas colors, since it's December.
     await expect(letters.first()).toHaveCSS("background-color", "rgb(19, 224, 73)");
     await expect(letters.first()).toHaveCSS("color", "rgb(255, 0, 0)");

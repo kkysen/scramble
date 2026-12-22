@@ -95,8 +95,10 @@ button:disabled {
     font-weight: bold;
 }
 
-dialog {
-    max-width: 26rem;
+dialog,
+[popover] {
+    box-sizing: border-box;
+    max-width: min(26rem, 100vw - 1rem);
     border: 1px solid var(--border);
     border-radius: 10px;
     background-color: var(--background);
@@ -104,7 +106,12 @@ dialog {
     line-height: 1.4;
 }
 
-dialog::backdrop {
+[popover] {
+    padding: 0 1rem;
+}
+
+dialog::backdrop,
+[popover]::backdrop {
     background-color: rgb(0 0 0 / 50%);
 }
 
@@ -112,7 +119,13 @@ dialog h2 {
     margin: 0;
 }
 
+dialog h3 {
+    margin: 1rem 0 0;
+    text-align: left;
+}
+
 dialog p,
+[popover] p,
 dialog ul {
     text-align: left;
 }
@@ -269,6 +282,16 @@ dialog li + li {
     font-size: 0.875rem;
     /* so that it doesn't shift every second */
     font-variant-numeric: tabular-nums;
+}
+
+/* It explains itself when it's tapped. */
+.par {
+    min-height: 1.5rem;
+    padding: 0 0.25rem;
+    border: none;
+    background: none;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
 }
 
 .actions {

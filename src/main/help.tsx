@@ -1,5 +1,19 @@
 import {type FC, useRef} from "react";
 
+/** What the numbers to compare your moves with mean. */
+export const AboutPar: FC = () => (
+    <>
+        <p>
+            <b>Par</b> is the fewest swaps that turn the first board into the hidden words. You can beat it, since other
+            words count too, and some can be closer.
+        </p>
+        <p>
+            <b>Fewest possible</b> is the fewest swaps to any words in the lexicon, so you can't beat it. But if it says
+            "or fewer", there wasn't time to check them all, and you might.
+        </p>
+    </>
+);
+
 /** The instructions, behind a button. */
 export const Help: FC = () => {
     const dialog = useRef<HTMLDialogElement>(null);
@@ -28,13 +42,11 @@ export const Help: FC = () => {
                         fastest time. Your average is of your wins, not games you gave up on. The timer stops while the
                         game is hidden.
                     </li>
-                    <li>
-                        Par is the fewest swaps to the hidden words. You can beat it by finding other words that are
-                        closer. The fewest possible is to any words.
-                    </li>
                     <li>The clock button shows your past games and their boards, which are kept in this browser.</li>
                     <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
                 </ul>
+                <h3>Par</h3>
+                <AboutPar />
                 <form method="dialog">
                     <button>Close</button>
                 </form>

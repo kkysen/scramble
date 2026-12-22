@@ -146,6 +146,14 @@ test("tapping two letters swaps them and counts a move", async () => {
     expect(status()).toStartWith("1 move");
 });
 
+test("par is explained by tapping it, and in the instructions", async () => {
+    await open();
+    // The browser is what opens it, so just check that the button is for the explanation.
+    const about = document.getElementById(find(".par").getAttribute("popovertarget") ?? "");
+    expect(about?.textContent).toStartWith("Par is the fewest swaps");
+    expect(find('[aria-labelledby="help-title"]').textContent).toContain(about?.textContent ?? "no explanation");
+});
+
 test("the arrow keys move between letters, and Escape deselects", async () => {
     await open();
     tiles()[0]?.focus();

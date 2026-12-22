@@ -1,6 +1,7 @@
 import {type FC, useEffect, useMemo, useState} from "react";
 import {flushSync} from "react-dom";
 import {Board} from "./board";
+import {AboutPar} from "./help";
 import {addToHistory, finishedGame, loadHistory, type Stats} from "./history";
 import {lexicons} from "./lexicons";
 import {
@@ -96,7 +97,9 @@ const Game: FC<{
             </div>
             <div className="stats">
                 <Timer time={outcome?.time ?? game.time} stopwatch={outcome ? undefined : stopwatch} />
-                <span className="par">Par: {par}</span>
+                <button className="par" popoverTarget="about-par">
+                    Par: {par}
+                </button>
                 {answer && (
                     <span className="fewest">
                         Fewest possible: {answer.fewestMoves}
@@ -118,6 +121,9 @@ const Game: FC<{
                         Won {stats.wins.length} of {numGames}
                     </span>
                 )}
+            </div>
+            <div id="about-par" popover="auto">
+                <AboutPar />
             </div>
             <div className="actions">
                 <button onClick={startNew}>New Game</button>
