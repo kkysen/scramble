@@ -26,11 +26,19 @@ export const Version: FC = () => {
         minute: "2-digit",
         second: "2-digit",
     });
-    return <details className="version">
-        <summary>v{version}{modified && " (modified)"}</summary>
-        <div>
-            Commit <a href={`${repoUrl}/commit/${commit}`} target="_blank" rel="noreferrer">{commit.slice(0, 7)}</a>
-        </div>
-        <time dateTime={commitDate}>{date}</time>
-    </details>;
+    return (
+        <details className="version">
+            <summary>
+                v{version}
+                {modified && " (modified)"}
+            </summary>
+            <div>
+                Commit{" "}
+                <a href={`${repoUrl}/commit/${commit}`} target="_blank" rel="noreferrer">
+                    {commit.slice(0, 7)}
+                </a>
+            </div>
+            <time dateTime={commitDate}>{date}</time>
+        </details>
+    );
 };

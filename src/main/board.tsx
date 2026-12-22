@@ -9,39 +9,41 @@ const Letter: FC<{
     isWord: boolean;
     boardSize: number;
 }> = ({letter, selected, setSelected, isWord, boardSize}) => {
-    const size = ((): (n: number) => number => {
+    const size = ((): ((n: number) => number) => {
         // we want to pin these two scales and adjust in-between
         // use point-slope form to calculate scale
         interface Point {
             readonly boardSize: number;
             readonly scale: number;
         }
-        
+
         const a: Point = {boardSize: 5, scale: 1};
         const b: Point = {boardSize: 25, scale: 2};
         const slope = (a.scale - b.scale) / (a.boardSize - b.boardSize);
         const scale = slope * (boardSize - a.boardSize) + a.scale;
         return n => (n / scale) * 1.5;
     })();
-    
-    return <div
-        data-testid="letter"
-        onClick={setSelected}
-        style={{
-            backgroundColor: selected ? "yellow" : isWord ? "#13E049" : "white",
-            color: selected ? "black" : isWord ? "red" : "black",
-            padding: `${size(1)}%`,
-            margin: `${size(0.2)}%`,
-            width: `${size(3)}%`,
-            fontSize: `${size(3)}vw`,
-            borderWidth: `${size(1)}vw`,
-            borderStyle: selected ? "inset" : "outset",
-            borderRadius: isWord ? `${size(2)}vw` : 0,
-            textAlign: "center",
-        }}
-    >
-        {letter}
-    </div>;
+
+    return (
+        <div
+            data-testid="letter"
+            onClick={setSelected}
+            style={{
+                backgroundColor: selected ? "yellow" : isWord ? "#13E049" : "white",
+                color: selected ? "black" : isWord ? "red" : "black",
+                padding: `${size(1)}%`,
+                margin: `${size(0.2)}%`,
+                width: `${size(3)}%`,
+                fontSize: `${size(3)}vw`,
+                borderWidth: `${size(1)}vw`,
+                borderStyle: selected ? "inset" : "outset",
+                borderRadius: isWord ? `${size(2)}vw` : 0,
+                textAlign: "center",
+            }}
+        >
+            {letter}
+        </div>
+    );
 };
 
 const Word: FC<{
@@ -51,22 +53,28 @@ const Word: FC<{
     setSelectedIndex: (index: number) => void;
     boardSize: number;
 }> = ({word, isWord, selectedIndex, setSelectedIndex, boardSize}) => {
-    return <div style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        alignContent: "center",
-        fontWeight: isWord ? "bold" : "normal",
-    }}>
-        {[...word].map((letter, i) => <Letter
-            key={i}
-            letter={displayLetter(letter)}
-            selected={selectedIndex === i}
-            setSelected={() => setSelectedIndex(i)}
-            isWord={isWord}
-            boardSize={boardSize}
-        />)}
-    </div>;
+    return (
+        <div
+            style={{
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                alignContent: "center",
+                fontWeight: isWord ? "bold" : "normal",
+            }}
+        >
+            {[...word].map((letter, i) => (
+                <Letter
+                    key={i}
+                    letter={displayLetter(letter)}
+                    selected={selectedIndex === i}
+                    setSelected={() => setSelectedIndex(i)}
+                    isWord={isWord}
+                    boardSize={boardSize}
+                />
+            ))}
+        </div>
+    );
 };
 
 export interface SolutionProps {
@@ -83,17 +91,20 @@ export const Board: FC<{
     Solution: FC<SolutionProps>;
 }> = ({words: shuffleWords, wordChecker: check, Solution}) => {
     const {solution, shuffled} = shuffleWords;
-    
-    const initState = useCallback((isFirst: boolean) => {
-        return {isFirst, x: -1, y: -1, words: shuffled, solved: check.words(shuffled), numMoves: 0};
+
+    const initState = useCallback(
+        (isFirst: boolean) => {
+            return {isFirst, x: -1, y: -1, words: shuffled, solved: check.words(shuffled), numMoves: 0};
+        },
         // `shuffled` changes on every shuffle, and depending on it would then reset `numMoves`.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [check]);
-    
+        [check],
+    );
+
     const [{isFirst, x, y, words, solved, numMoves}, setState] = useState(initState(true));
     const showingSolution = words === solution;
-    
-    function setWords(args: {words: readonly string[]; move: boolean, solved?: boolean}) {
+
+    function setWords(args: {words: readonly string[]; move: boolean; solved?: boolean}) {
         setState({
             isFirst: false,
             x: -1,
@@ -103,17 +114,17 @@ export const Board: FC<{
             numMoves: numMoves + (args.move ? 1 : 0),
         });
     }
-    
+
     useEffect(() => {
         if (!isFirst) {
             console.log(solution.join("\n"));
         }
-    }, [isFirst, solution])
-    
+    }, [isFirst, solution]);
+
     useEffect(() => {
         setState(initState(false));
     }, [initState]);
-    
+
     function setIJ(i: number, j: number) {
         if (y === -1 || x === -1) {
             // no letters clicked on yet
@@ -126,24 +137,28 @@ export const Board: FC<{
             setWords({words: swapLetters(words, {row: x, column: y}, {row: i, column: j}), move: true});
         }
     }
-    
-    return <>
-        <div>
-            {words.map((word, i) => <Word
-                key={i}
-                word={word}
-                isWord={check.word(word)}
-                selectedIndex={i === x ? y : -1}
-                setSelectedIndex={j => setIJ(i, j)}
-                boardSize={words.length}
-            />)}
-        </div>
-        <Solution
-            solved={solved}
-            showingSolution={showingSolution}
-            showSolution={() => setWords({words: solution, move: false, solved: true})}
-            numMoves={numMoves}
-            shuffle={() => setWords({words: shuffleWords.shuffle(), move: false})}
-        />
-    </>;
+
+    return (
+        <>
+            <div>
+                {words.map((word, i) => (
+                    <Word
+                        key={i}
+                        word={word}
+                        isWord={check.word(word)}
+                        selectedIndex={i === x ? y : -1}
+                        setSelectedIndex={j => setIJ(i, j)}
+                        boardSize={words.length}
+                    />
+                ))}
+            </div>
+            <Solution
+                solved={solved}
+                showingSolution={showingSolution}
+                showSolution={() => setWords({words: solution, move: false, solved: true})}
+                numMoves={numMoves}
+                shuffle={() => setWords({words: shuffleWords.shuffle(), move: false})}
+            />
+        </>
+    );
 };

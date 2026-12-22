@@ -4,7 +4,6 @@ import pathLib from "path";
 import {main} from "./run.mjs";
 import {kebabToTitleCase} from "./util.mjs";
 
-
 /**
  * @param {{name: string, realPath: string, isSymlink: boolean}[]} files
  * @return {{name: string, path: string}[]}
@@ -53,20 +52,20 @@ async function addLexicons(paths) {
                 const isSymlink = stats.isSymbolicLink();
                 const realPath = await fsp.realpath(path);
                 return {name, realPath, isSymlink};
-            }));
+            }),
+    );
     const {dir} = pathLib.parse(new URL(import.meta.url).pathname);
     await Promise.all(
-        determineNames(files)
-            .map(async ({name, path}) => {
-                const child = child_process.fork(pathLib.join(dir, "addLexicon.mjs"), [name, path]);
-                return new Promise(((resolve, reject) => {
-                    child.on("exit", resolve);
-                    child.on("error", reject);
-                }));
-            })
+        determineNames(files).map(async ({name, path}) => {
+            const child = child_process.fork(pathLib.join(dir, "addLexicon.mjs"), [name, path]);
+            return new Promise((resolve, reject) => {
+                child.on("exit", resolve);
+                child.on("error", reject);
+            });
+        }),
     );
 }
 
-main(async (args) => {
+main(async args => {
     await addLexicons(args);
-})()
+})();

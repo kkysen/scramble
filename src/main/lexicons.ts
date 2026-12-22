@@ -4,22 +4,26 @@ import {Lexicon, type LexiconMetadata, LexiconMetadataImpl, type LexiconMetadata
 import {lexiconIndex} from "./lexiconIndex";
 import type {MaybePromise} from "./maybePromise";
 
-export interface LexiconHandle<Metadata extends LexiconMetadata = LexiconMetadata> extends LexiconMetadataPlus<Metadata> {
+export interface LexiconHandle<
+    Metadata extends LexiconMetadata = LexiconMetadata,
+> extends LexiconMetadataPlus<Metadata> {
     getCachedPromise(): MaybePromise<Lexicon<Metadata>> | undefined;
-    
+
     getCached(): Lexicon<Metadata> | undefined;
-    
+
     get(): MaybePromise<Lexicon<Metadata>>;
 }
 
-class LexiconHandleImpl<Metadata extends LexiconMetadata> extends LexiconMetadataImpl<Metadata> implements LexiconHandle<Metadata> {
-    
+class LexiconHandleImpl<Metadata extends LexiconMetadata>
+    extends LexiconMetadataImpl<Metadata>
+    implements LexiconHandle<Metadata>
+{
     private lexicon: MaybePromise<Lexicon<Metadata>> | undefined = undefined;
-    
+
     get url(): string {
         return `${import.meta.env.BASE_URL}lexicons/${this.name}.txt`;
     }
-    
+
     private async fetch(): Promise<Lexicon<Metadata>> {
         const response = await fetch(this.url);
         if (!response.ok) {
@@ -31,18 +35,18 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata> extends LexiconMetadat
         }
         return new Lexicon(this, text.split("\n"));
     }
-    
+
     getCachedPromise(): MaybePromise<Lexicon<Metadata>> | undefined {
         return this.lexicon;
     }
-    
+
     getCached(): Lexicon<Metadata> | undefined {
         if (this.lexicon instanceof Promise) {
             return;
         }
         return this.lexicon;
     }
-    
+
     get(): MaybePromise<Lexicon<Metadata>> {
         if (this.lexicon) {
             return this.lexicon;
@@ -50,23 +54,21 @@ class LexiconHandleImpl<Metadata extends LexiconMetadata> extends LexiconMetadat
         const lexiconPromise = this.fetch();
         this.lexicon = lexiconPromise;
         lexiconPromise.then(
-            lexicon => this.lexicon = lexicon,
+            lexicon => (this.lexicon = lexicon),
             // Forget the failure, so that the next `get` tries again. The caller handles the error itself.
-            () => this.lexicon = undefined,
+            () => (this.lexicon = undefined),
         );
         return lexiconPromise;
     }
-    
 }
 
 class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
-    
-    readonly handles: { readonly [K in keyof Index]: LexiconHandle<Index[K]> };
+    readonly handles: {readonly [K in keyof Index]: LexiconHandle<Index[K]>};
     private readonly defaultNameKey: string;
     private defaultName: keyof Index;
-    
+
     constructor(index: Index, fallbackName: keyof Index) {
-        const handles: { [K in keyof Index]?: LexiconHandle<Index[K]> } = {};
+        const handles: {[K in keyof Index]?: LexiconHandle<Index[K]>} = {};
         const entries = Object.entries(index) as unknown as readonly [keyof Index, Index[keyof Index]][];
         for (const [name, metadata] of entries) {
             if (name !== metadata.name) {
@@ -74,30 +76,30 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
             }
             handles[name] = new LexiconHandleImpl(metadata);
         }
-        this.handles = handles as { readonly [K in keyof Index]: LexiconHandle<Index[K]> };
+        this.handles = handles as {readonly [K in keyof Index]: LexiconHandle<Index[K]>};
         this.defaultNameKey = "scramble.lexicon.saved"; // `scramble.js` writes to `scramble.lexicon.default`
         this.defaultName = this.getSavedName() ?? fallbackName;
         this.default().get(); // fetch immediately
     }
-    
+
     [Symbol.iterator](): IterableIterator<LexiconHandle<Index[keyof Index]>> {
         const handles = Object.values(this.handles) as unknown as readonly [LexiconHandle<Index[keyof Index]>];
         return handles[Symbol.iterator]();
     }
-    
+
     isName(name: string | number | symbol): name is keyof Index {
         return Object.hasOwn(this.handles, name);
     }
-    
+
     nameError(name: string): Error {
         const names = [...this].map(e => e.name);
         return new Error(`the Lexicon ${name} doesn't exist in {${names.join(", ")}}`);
     }
-    
+
     isMetadata(metadata: LexiconMetadata): metadata is Index[keyof Index] {
         return this.isName(metadata.name);
     }
-    
+
     private getSavedName(): keyof Index | undefined {
         // store default in localStorage so you resume with the previous default
         // use localStorage since it's synchronous, so don't need to use async-await here
@@ -108,19 +110,19 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
         }
         return undefined;
     }
-    
+
     updateDefault(metadata: Index[keyof Index]) {
         this.defaultName = metadata.name;
         localStorage.setItem(this.defaultNameKey, this.defaultName as string);
     }
-    
+
     tryUpdateDefault(metadata: LexiconMetadata) {
         if (!this.isMetadata(metadata)) {
             throw this.nameError(metadata.name);
         }
         this.updateDefault(metadata);
     }
-    
+
     tryGet(name: string): LexiconHandle<Index[keyof Index]> {
         if (!this.isName(name)) {
             throw this.nameError(name);
@@ -128,11 +130,10 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
         const key: keyof Index = name;
         return this.handles[key];
     }
-    
+
     default(): LexiconHandle<Index[keyof Index]> {
         return this.handles[this.defaultName];
     }
-    
 }
 
 export const lexicons = new Lexicons(lexiconIndex, defaultLexiconName(navigator.languages));

@@ -10,17 +10,18 @@ async function indexLexicons() {
         .map(fileName => {
             const {name, ext} = pathLib.parse(fileName);
             return {fileName, name, ext};
-        }).filter(e => e.ext === ".txt")
+        })
+        .filter(e => e.ext === ".txt")
         .map(({fileName, name}) => ({path: pathLib.join(dir, fileName), name}))
         .map(async ({path, name}) => {
             const bytes = await fsp.readFile(path);
             const string = bytes.toString();
             const words = string.split("\n").filter(s => s.length > 0);
-            
+
             const numWords = words.length;
             const numChars = words.reduce((sum, word) => sum + word.length, 0);
             const numBytes = bytes.length;
-            
+
             return {
                 name,
                 size: {
@@ -32,7 +33,7 @@ async function indexLexicons() {
         });
     const allMetadatas = await Promise.all(promises);
     const metadatas = allMetadatas.filter(e => e.size.numWords > 0);
-    const metadataObj = metadatas.reduce((o, e) => (o[e.name] = e, o), {});
+    const metadataObj = metadatas.reduce((o, e) => ((o[e.name] = e), o), {});
     const json = JSON.stringify(metadataObj, null, 4);
     const name = "lexiconIndex";
     const ts = `// see indexLexicons.mjs
