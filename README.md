@@ -51,10 +51,14 @@ VITE_LEADERBOARD_URL=http://localhost:8787 bun run dev
 ```
 
 It checks results with the same lexicons and code as the game,
-so deploy it whenever a lexicon or the daily puzzle changes.
+so every push to `main` deploys it right before the site, after applying any new migrations to the real database.
+The old Worker runs until the new one is deployed, so migrations have to work with both.
+CI needs the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`,
+a token that can edit Workers scripts and D1.
+
 `wrangler` first runs `worker/splitLexicons.ts`, which splits the lexicons into small files in `worker/lexicons/`,
 so that the Worker only reads the few it needs.
-It's at `https://scramble.khyber-sen.workers.dev`. If there are new migrations, apply them first:
+It's at `https://scramble.khyber-sen.workers.dev`. To deploy it by hand:
 
 ```sh
 bunx wrangler d1 migrations apply scramble --remote --config worker/wrangler.jsonc

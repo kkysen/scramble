@@ -11,11 +11,7 @@ Items marked "undecided" are proposals that still need a decision.
 - [ ] Stop printing the solution to the console.
       It is there on purpose for now.
 
-## 2. Leaderboard
-
-- [ ] Undecided: deploy the Worker from GitHub Actions, along with the site, so that their lexicons always match.
-
-## 3. Lexicons
+## 2. Lexicons
 
 All the current lexicons stay for now, with English the first to improve.
 
