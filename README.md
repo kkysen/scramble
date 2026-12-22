@@ -52,6 +52,12 @@ VITE_LEADERBOARD_URL=http://localhost:8787 bun run dev
 
 It checks results with the same lexicon and code as the game,
 so deploy it whenever the American English lexicon or the daily puzzle changes.
+It's at `https://scramble.khyber-sen.workers.dev`. If there are new migrations, apply them first:
+
+```sh
+bunx wrangler d1 migrations apply scramble --remote --config worker/wrangler.jsonc
+bunx wrangler deploy --config worker/wrangler.jsonc
+```
 
 ## Lexicons
 

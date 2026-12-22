@@ -13,7 +13,6 @@ Items marked "undecided" are proposals that still need a decision.
 
 ## 2. Leaderboard
 
-- [ ] Put the Worker and its database online.
 - [ ] Undecided: deploy the Worker from GitHub Actions, along with the site, so that their lexicons always match.
 
 ## 3. Lexicons
