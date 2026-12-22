@@ -1,5 +1,14 @@
-import {expect, test} from "bun:test";
-import {type FinishedGame, finishedGame, type HistoryOrder, parseFinishedGame, sortHistory, statsOf} from "./history";
+import {afterAll, afterEach, beforeAll, expect, test} from "bun:test";
+import {
+    addToHistory,
+    type FinishedGame,
+    finishedGame,
+    type HistoryOrder,
+    loadHistory,
+    parseFinishedGame,
+    sortHistory,
+    statsOf,
+} from "./history";
 import {checkWin, giveUp, shuffleGame, startGame, swap} from "./rules";
 
 const started = startGame(["a", "at", "tea"]);
@@ -83,4 +92,64 @@ test("only valid finished games are read back", () => {
     ]) {
         expect(parseFinishedGame(value)).toBeUndefined();
     }
+});
+
+// A page of happy-dom's is much more than these need.
+const storage = new Map<string, string>();
+beforeAll(() => {
+    Object.assign(globalThis, {
+        localStorage: {
+            getItem: (key: string) => storage.get(key) ?? null,
+            setItem: (key: string, value: string) => storage.set(key, value),
+        },
+    });
+});
+afterEach(() => storage.clear());
+afterAll(() => {
+    Reflect.deleteProperty(globalThis, "localStorage");
+});
+
+const key = "scramble.history.saved";
+const saved = (): unknown => JSON.parse(localStorage.getItem(key) ?? "null");
+const save = (value: unknown) => localStorage.setItem(key, JSON.stringify(value));
+const endedAt = (seconds: number, lexicon = "English"): FinishedGame => ({
+    endedAt: seconds * 1000,
+    lexicon,
+    outcome: {result: "won", numMoves: 1, time: 5},
+    solution: started.solution,
+    start: started.words,
+    end: started.solution,
+});
+
+test("games saved as objects are packed on the next add", () => {
+    save([{...endedAt(1), endedAt: 1234}, endedAt(2, "French")]);
+    expect(loadHistory().map(game => game.endedAt)).toEqual([1234, 2000]);
+
+    const games = addToHistory(endedAt(3));
+    expect(games).toEqual([endedAt(1), endedAt(2, "French"), endedAt(3)]);
+    expect(loadHistory()).toEqual(games);
+    expect(saved()).toEqual([
+        ["English", expect.any(String)],
+        ["French", expect.any(String)],
+    ]);
+});
+
+test("an older version of the app can add an object after packed games", () => {
+    addToHistory(endedAt(1));
+    addToHistory(endedAt(3));
+    save([...(saved() as unknown[]), endedAt(2)]);
+    expect(loadHistory()).toEqual([endedAt(1), endedAt(2), endedAt(3)]);
+    expect(addToHistory(endedAt(4))).toEqual([endedAt(1), endedAt(2), endedAt(3), endedAt(4)]);
+});
+
+test("what can't be read is kept", () => {
+    const unread = [{from: "later"}, "junk", ["English", 5]];
+    save([...unread, ["English", "new format"], ["French", "12!"]]);
+    expect(addToHistory(endedAt(1))).toEqual([endedAt(1)]);
+    expect(addToHistory(endedAt(2))).toEqual([endedAt(1), endedAt(2)]);
+    expect(saved()).toEqual([
+        ...unread,
+        ["English", expect.stringMatching(/^new format\|[^|]+\|[^|]+$/)],
+        ["French", "12!"],
+    ]);
 });

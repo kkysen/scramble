@@ -1,3 +1,4 @@
+import {gameSeparator, packGame, unpackGame} from "./historyPacking";
 import {compareScores, compareTimes, firstBoard, type GameState, type Outcome} from "./rules";
 import {isBoard, isBoardOf, isCount, isObject, isOutcome} from "./savedGame";
 import {trySave} from "./storage";
@@ -65,13 +66,69 @@ export function parseFinishedGame(value: unknown): FinishedGame | undefined {
     return {endedAt, lexicon, outcome, solution, start, end};
 }
 
-function parseHistory(raw: readonly unknown[]): FinishedGame[] {
-    return raw.map(parseFinishedGame).filter(game => game !== undefined);
+/** What's saved, apart from what can't be read, which is kept to save again. */
+interface Saved {
+    /** Oldest first. */
+    readonly games: FinishedGame[];
+    /** The packed games that can't be read, by lexicon. */
+    readonly unreadGames: ReadonlyMap<string, readonly string[]>;
+    readonly unreadEntries: readonly unknown[];
+}
+
+/**
+ * Each entry is a lexicon and its packed games, or a game as an object,
+ * which is how older versions of the app save them.
+ */
+function parseSaved(raw: readonly unknown[]): Saved {
+    const games: FinishedGame[] = [];
+    const unreadGames = new Map<string, string[]>();
+    const unreadEntries: unknown[] = [];
+    for (const entry of raw) {
+        if (isPackedEntry(entry)) {
+            const [lexicon, packedGames] = entry;
+            for (const packed of packedGames.split(gameSeparator)) {
+                const game = parseFinishedGame(unpackGame(lexicon, packed));
+                if (game) {
+                    games.push(game);
+                } else {
+                    unreadGames.set(lexicon, [...(unreadGames.get(lexicon) ?? []), packed]);
+                }
+            }
+        } else {
+            const game = parseFinishedGame(entry);
+            if (game) {
+                games.push(game);
+            } else {
+                unreadEntries.push(entry);
+            }
+        }
+    }
+    games.sort((a, b) => a.endedAt - b.endedAt);
+    return {games, unreadGames, unreadEntries};
+}
+
+function isPackedEntry(entry: unknown): entry is readonly [string, string] {
+    return Array.isArray(entry) && entry.length === 2 && entry.every(part => typeof part === "string");
+}
+
+/** An array even so, since older versions of the app take anything else to be empty, and would overwrite it. */
+function packSaved({games, unreadGames, unreadEntries}: Saved): unknown[] {
+    const byLexicon = new Map([...unreadGames].map(([lexicon, packed]) => [lexicon, [...packed]]));
+    for (const game of games) {
+        const packed = byLexicon.get(game.lexicon);
+        if (packed) {
+            packed.push(packGame(game));
+        } else {
+            byLexicon.set(game.lexicon, [packGame(game)]);
+        }
+    }
+    const entries = [...byLexicon].map(([lexicon, packed]) => [lexicon, packed.join(gameSeparator)]);
+    return [...unreadEntries, ...entries];
 }
 
 /** Every finished game, oldest first. */
 export function loadHistory(): FinishedGame[] {
-    return parseHistory(loadRaw());
+    return parseSaved(loadRaw()).games;
 }
 
 /** How every game with a lexicon and size went. */
@@ -112,7 +169,8 @@ export function sortHistory(newestFirst: readonly FinishedGame[], order: History
 /** Save another finished game, and return all of them. */
 export function addToHistory(game: FinishedGame): FinishedGame[] {
     // Load it again, since another tab can have added to it.
-    const raw = [...loadRaw(), game];
+    const saved = parseSaved(loadRaw());
+    const raw = packSaved({...saved, games: [...saved.games, game].sort((a, b) => a.endedAt - b.endedAt)});
     trySave(key, raw);
-    return parseHistory(raw);
+    return parseSaved(raw).games;
 }
