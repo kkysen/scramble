@@ -78,7 +78,9 @@ export const Board: FC<{
     onSwap: (a: Position, b: Position) => void;
 }> = ({game: {words, selected, lastSwap}, isWord, won, onTap, onSwap}) => {
     const board = useRef<HTMLDivElement>(null);
-    const [drag, setDrag] = useState<Drag | undefined>();
+    const [drag, setDragState] = useState<Drag | undefined>();
+    // The same, but up to date at once: a drop can come before the last move is rendered.
+    const latestDrag = useRef<Drag | undefined>(undefined);
     // Where the pointer went down, until it goes up.
     const pressed = useRef<Offset | undefined>(undefined);
     // Browsers click at the end of a drag too, which isn't a tap.
@@ -117,6 +119,11 @@ export const Board: FC<{
         slide(b, {x: start.x - x, y: start.y - y});
     }, [lastSwap]);
 
+    function setDrag(drag: Drag | undefined) {
+        latestDrag.current = drag;
+        setDragState(drag);
+    }
+
     function onPointerDown(event: PointerEvent) {
         ignoreClick.current = false;
         if (event.isPrimary && event.button === 0) {
@@ -131,7 +138,7 @@ export const Board: FC<{
             return;
         }
         const offset = {x: event.clientX - pressed.current.x, y: event.clientY - pressed.current.y};
-        if (!drag && Math.hypot(offset.x, offset.y) < dragThreshold) {
+        if (!latestDrag.current && Math.hypot(offset.x, offset.y) < dragThreshold) {
             return;
         }
         setDrag({from, offset, over: positionAt(board.current, event.clientX, event.clientY, from)});
@@ -142,6 +149,7 @@ export const Board: FC<{
             return;
         }
         pressed.current = undefined;
+        const drag = latestDrag.current;
         if (!drag) {
             return;
         }
