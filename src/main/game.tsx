@@ -97,8 +97,7 @@ const Game: FC<{
             <div className="stats">
                 <Timer time={outcome?.time ?? game.time} stopwatch={outcome ? undefined : stopwatch} />
                 <span className="par">Par: {par}</span>
-                {/* During the game, it would be a hint. */}
-                {outcome && answer && (
+                {answer && (
                     <span className="fewest">
                         Fewest possible: {answer.fewestMoves}
                         {!answer.isFewest && " or fewer"}

@@ -33,7 +33,7 @@ All the current lexicons stay for now, with English the first to improve.
 - The best score is the fewest moves of any win, for each lexicon and size, and then the least time.
 - The average score is only of wins, and games given up on are counted separately.
 - Par is the fewest swaps from the first board to the hidden words, so it can be beaten with other words.
-- The number of solutions shows during the game, but the fewest possible moves only once it ends.
+- The number of solutions and the fewest possible moves show during the whole game, which is an acceptable hint.
   Both are worked out in the background, for up to a second, and then show what was found so far.
 - The timer only runs while the game is shown, and Undo doesn't take time back.
 - Every game won or given up on is kept with its boards, in the browser only.
