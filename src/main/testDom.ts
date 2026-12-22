@@ -2,6 +2,7 @@
 // It has no layout, CSS, or service worker, so the tests of those are in `e2e/`.
 // Import this before React and the app, since they look for the page as soon as they're imported.
 import {GlobalRegistrator} from "@happy-dom/global-registrator";
+import {type Puzzle, solve} from "./solver";
 
 // The simulated page replaces it with one that checks origins and connects for real.
 const RealResponse = Response;
@@ -41,7 +42,17 @@ const noCache = {
     put: async () => {},
 };
 
+/** Solves the board right away, instead of in the background. */
+class FakeWorker extends EventTarget {
+    postMessage(puzzle: Puzzle) {
+        queueMicrotask(() => this.dispatchEvent(new MessageEvent("message", {data: solve(puzzle, 1000)})));
+    }
+
+    terminate() {}
+}
+
 Object.assign(globalThis, {
+    Worker: FakeWorker,
     IS_REACT_ACT_ENVIRONMENT: true,
     fetch: fakeFetch,
     caches: {open: async () => noCache},

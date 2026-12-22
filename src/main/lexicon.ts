@@ -76,12 +76,12 @@ export class Lexicon<Metadata extends LexiconMetadata = LexiconMetadata> extends
         return `${this.name} Lexicon (${this.words.size} words)`;
     }
 
-    private wordsByLength(length: number): readonly string[] {
+    wordsOfLength(length: number): readonly string[] {
         return this.rawWordsByLength[length] ?? [];
     }
 
     hasLength(length: number): boolean {
-        return this.wordsByLength(length).length > 0;
+        return this.wordsOfLength(length).length > 0;
     }
 
     private maxLengthBound(): number {
@@ -106,7 +106,7 @@ export class Lexicon<Metadata extends LexiconMetadata = LexiconMetadata> extends
     }
 
     randomWord(length: number): string {
-        const words = this.wordsByLength(length);
+        const words = this.wordsOfLength(length);
         const word = words[(Math.random() * words.length) | 0];
         if (word === undefined) {
             throw new Error(`${this} has no words of length ${length}`);

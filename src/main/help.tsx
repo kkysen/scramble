@@ -30,7 +30,7 @@ export const Help: FC = () => {
                     </li>
                     <li>
                         Par is the fewest swaps to the hidden words. You can beat it by finding other words that are
-                        closer.
+                        closer. Once the game ends, you can see the fewest possible swaps to any words.
                     </li>
                     <li>The clock button shows your past games and their boards, which are kept in this browser.</li>
                     <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>

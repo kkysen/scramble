@@ -121,6 +121,8 @@ test("a whole game, by mouse and keyboard, across reloads", async ({page}) => {
     await letters.nth(3).click();
     await letters.nth(4).click();
     await expect(status).toContainText("You won in 3 moves and 0:0");
+    // The background worker solves it too.
+    await expect(page.getByText("Fewest possible: 3")).toBeVisible();
     // Christmas colors, since it's December.
     await expect(letters.first()).toHaveCSS("background-color", "rgb(19, 224, 73)");
     await expect(letters.first()).toHaveCSS("color", "rgb(255, 0, 0)");

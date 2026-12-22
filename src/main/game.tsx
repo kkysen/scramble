@@ -30,6 +30,7 @@ import {
 import {fewestSwaps} from "./swaps";
 import {Stopwatch} from "./time";
 import {Timer} from "./timer";
+import {useAnswer} from "./useAnswer";
 
 const Game: FC<{
     session: Session;
@@ -54,6 +55,7 @@ const Game: FC<{
     // It stays the same for the whole game. Other words than the hidden ones can take fewer.
     const first = firstBoard(game);
     const par = useMemo(() => fewestSwaps(first, solution), [first, solution]);
+    const answer = useAnswer(lexicon, first, solution);
 
     useEffect(() => {
         console.log(solution.join("\n"));
@@ -95,6 +97,19 @@ const Game: FC<{
             <div className="stats">
                 <Timer time={outcome?.time ?? game.time} stopwatch={outcome ? undefined : stopwatch} />
                 <span className="par">Par: {par}</span>
+                {/* During the game, it would be a hint. */}
+                {outcome && answer && (
+                    <span className="fewest">
+                        Fewest possible: {answer.fewestMoves}
+                        {!answer.isFewest && " or fewer"}
+                    </span>
+                )}
+                {answer && (
+                    <span className="solutions">
+                        {!answer.countedAll && "At least "}
+                        {answer.numSolutions.toLocaleString()} {answer.numSolutions === 1 ? "solution" : "solutions"}
+                    </span>
+                )}
             </div>
             <div className="stats">
                 {best && <span className="best">Best: {describeScore(best)}</span>}

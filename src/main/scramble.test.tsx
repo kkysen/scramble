@@ -136,6 +136,8 @@ test("tapping two letters swaps them and counts a move", async () => {
     await open();
     expect(board()).toBe("TEAATA");
     expect(find(".par").textContent).toBe("Par: 3");
+    expect(find(".solutions").textContent).toBe("1 solution");
+    expect(document.querySelector(".fewest")).toBeNull();
     await click(tiles()[0]);
     expect(tiles()[0]?.getAttribute("aria-pressed")).toBe("true");
     await click(tiles()[5]);
@@ -192,6 +194,7 @@ test("a win is the best score, and is kept with its boards", async () => {
     expect(find(".best").textContent).toBe("Best: 3 moves and 0:05");
     expect(find(".average").textContent).toBe("Average: 3 moves and 0:05");
     expect(find(".won-of").textContent).toBe("Won 1 of 1");
+    expect(find(".fewest").textContent).toBe("Fewest possible: 3");
     expect(document.querySelectorAll(".board.won")).toHaveLength(1);
     expect(button("Give Up").disabled).toBeTrue();
 
