@@ -274,6 +274,7 @@ dialog li + li {
 .stats {
     display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
     justify-content: center;
     gap: 0 1rem;
     min-height: 1.25rem;
