@@ -1,23 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
     <title>Scramble</title>
-    <!-- a solved row -->
-    <g transform="translate(17 1)">
-        <rect width="30" height="30" rx="8" fill="#0b8a2c"/>
-        <path d="M0 22V8a8 8 0 0 1 8-8h14L4 26a8 8 0 0 1-4-4z" fill="#7df09b"/>
-        <rect x="3" y="3" width="24" height="24" rx="5" fill="#13e049"/>
-        <path d="M9 23 15 7l6 16M11.2 17.5h7.6" fill="none" stroke="#f00" stroke-width="3.6"/>
+    <defs>
+        <g id="solved" stroke="none">
+            <rect width="30" height="30" rx="8" fill="#0b8a2c"/>
+            <path d="M0 22V8a8 8 0 0 1 8-8h14L4 26a8 8 0 0 1-4-4z" fill="#7df09b"/>
+            <rect x="3" y="3" width="24" height="24" rx="5" fill="#13e049"/>
+        </g>
+        <g id="unsolved" stroke="none">
+            <rect width="30" height="30" fill="#767676"/>
+            <path d="M0 30V0h30z" fill="#e3e3e3"/>
+            <rect x="3" y="3" width="24" height="24" fill="#fff"/>
+        </g>
+        <g id="selected" stroke="none">
+            <rect width="30" height="30" fill="#e3e3e3"/>
+            <path d="M0 30V0h30z" fill="#767676"/>
+            <rect x="3" y="3" width="24" height="24" fill="#ff0"/>
+        </g>
+    </defs>
+    <!-- two solved rows: I, AM -->
+    <g fill="none" stroke="#f00" stroke-width="3.6">
+        <g transform="translate(33 1)">
+            <use href="#solved"/>
+            <path d="M15 7v16M10 8.5h10M10 21.5h10"/>
+        </g>
+        <g transform="translate(17 33)">
+            <use href="#solved"/>
+            <path d="M9 23 15 8.5 21 23M11.3 18h7.4"/>
+        </g>
+        <g transform="translate(49 33)">
+            <use href="#solved"/>
+            <path stroke-linejoin="bevel" d="M8.5 23V8.5L15 18l6.5-9.5V23"/>
+        </g>
     </g>
-    <!-- an unsolved row, with one letter selected -->
-    <g transform="translate(1 33)">
-        <rect width="30" height="30" fill="#e3e3e3"/>
-        <path d="M0 30V0h30z" fill="#767676"/>
-        <rect x="3" y="3" width="24" height="24" fill="#ff0"/>
-        <path d="M9.5 7v16M20.5 7v16M9.5 15h11" fill="none" stroke="#000" stroke-width="3.6"/>
-    </g>
-    <g transform="translate(33 33)">
-        <rect width="30" height="30" fill="#767676"/>
-        <path d="M0 30V0h30z" fill="#e3e3e3"/>
-        <rect x="3" y="3" width="24" height="24" fill="#fff"/>
-        <path d="M15 7v16M10 8.5h10M10 21.5h10" fill="none" stroke="#000" stroke-width="3.6"/>
+    <!-- a row being solved, with one letter selected: SEN -->
+    <g fill="none" stroke="#000" stroke-width="3.6">
+        <g transform="translate(1 65)">
+            <use href="#selected"/>
+            <path d="M20.5 10.5C19.5 8.6 17.5 8 15 8c-3 0-5.2 1.3-5.2 3.5 0 5 10.8 2.2 10.8 7.2 0 2.2-2.4 3.5-5.6 3.5-2.8 0-5-.9-5.9-3"/>
+        </g>
+        <g transform="translate(33 65)">
+            <use href="#unsolved"/>
+            <path d="M20.5 8.5H11.3v13h9.2M11.3 15h8"/>
+        </g>
+        <g transform="translate(65 65)">
+            <use href="#unsolved"/>
+            <path stroke-linejoin="bevel" d="M9.5 23V8l11 14V7"/>
+        </g>
     </g>
 </svg>
