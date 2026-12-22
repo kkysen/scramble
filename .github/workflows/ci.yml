@@ -25,7 +25,7 @@ jobs:
             - run: bun fmt --check
             - run: bun test
             - run: bun run build
-            - run: bunx playwright install --with-deps chromium-headless-shell
+            - run: bunx playwright install --with-deps --only-shell chromium firefox webkit
             # This tests the same build that is deployed.
             - run: bunx playwright test
             - if: github.ref == 'refs/heads/main'

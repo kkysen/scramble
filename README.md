@@ -26,7 +26,7 @@ bun install
 | `bun lint`         | Lint                                               |
 | `bun fmt`          | Format                                             |
 
-Before the first `bun run test:e2e`, install its browser with `bunx playwright install chromium`.
+Before the first `bun run test:e2e`, install its browsers with `bunx playwright install chromium firefox webkit`.
 
 The version in the corner is `major.minor` from `package.json`, then the number of commits.
 

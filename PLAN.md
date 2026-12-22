@@ -49,10 +49,6 @@ All the current lexicons stay for now, with English the first to improve.
 - [ ] Say when a new version is available, and reload to it on a tap,
       so that an installed app doesn't get stuck on an old version.
 
-## 6. Code
-
-- [ ] Run the browser tests in Firefox and WebKit too, not only Chromium.
-
 ## Decided
 
 - `scramble.js` stays as the old version, and nothing here changes it.
