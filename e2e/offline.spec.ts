@@ -89,7 +89,6 @@ test("the app and the lexicons already used work offline after one visit", async
     site.online = false;
     await page.reload();
     await page.getByLabel("Size").selectOption("5");
-    await page.getByRole("button", {name: "Play"}).click();
     await expect(page.getByTestId("letter")).toHaveCount(15);
 
     await page.getByLabel("Lexicon").selectOption("French");

@@ -19,21 +19,25 @@ test("the chosen lexicon is restored after a reload", async ({page}) => {
     await expect(page.getByLabel("Lexicon")).toHaveValue("French");
 });
 
-test("a lexicon can't be played until it loads", async ({page}) => {
+test("the last game can still be played until a new lexicon loads", async ({page}) => {
     await page.goto("");
-    await page.getByLabel("Size").selectOption("3");
+    const letters = page.getByTestId("letter");
+    await expect(letters).toHaveCount(6);
     const {promise: release, resolve} = Promise.withResolvers<void>();
     await page.route("**/lexicons/French.txt*", async route => {
         await release;
-        await route.fulfill({body: words});
+        await route.fulfill({body: "a\nat"});
     });
     await chooseLexicon(page, "French");
-    await expect(page.getByRole("status")).toHaveText("Loading...");
+    await expect(page.getByText("Loading...")).toBeVisible();
     await expect(page.getByLabel("Size")).toBeHidden();
-    await expect(page.getByRole("button", {name: "Play"})).toBeDisabled();
+    await letters.nth(0).click();
+    await letters.nth(5).click();
+    await expect(page.getByRole("status").first()).toContainText(/1 move/);
     resolve();
-    await expect(page.getByLabel("Size")).toBeVisible();
-    await expect(page.getByRole("status")).toBeHidden();
+    await expect(letters).toHaveCount(3);
+    await expect(page.getByLabel("Size")).toHaveValue("2");
+    await expect(page.getByText("Loading...")).toBeHidden();
 });
 
 test("a slow download doesn't replace a lexicon chosen after it", async ({page}) => {
@@ -43,7 +47,7 @@ test("a slow download doesn't replace a lexicon chosen after it", async ({page})
     await chooseLexicon(page, "French");
     const route = await frenchRoute;
     await chooseLexicon(page, "Spanish");
-    await page.getByLabel("Size").selectOption("3");
+    await expect(page.getByLabel("Size")).toHaveValue("3");
     const response = page.waitForResponse("**/lexicons/French.txt*");
     await route.fulfill({body: "a"});
     await (await response).finished();
@@ -51,7 +55,6 @@ test("a slow download doesn't replace a lexicon chosen after it", async ({page})
     await page.waitForTimeout(200);
     await expect(page.getByLabel("Lexicon")).toHaveValue("Spanish");
     await expect(page.getByLabel("Size")).toHaveValue("3");
-    await page.getByRole("button", {name: "Play"}).click();
     await expect(page.getByTestId("letter")).toHaveCount(6);
 });
 
@@ -60,7 +63,6 @@ test("a failed download can be retried", async ({page}) => {
     await page.route("**/lexicons/French.txt*", route => route.fulfill({status: 503}));
     await chooseLexicon(page, "French");
     await expect(page.getByRole("alert")).toContainText("This lexicon failed to load.");
-    await expect(page.getByRole("button", {name: "Play"})).toBeDisabled();
     await page.unroute("**/lexicons/French.txt*");
     await page.getByRole("button", {name: "Try Again"}).click();
     await expect(page.getByLabel("Size")).toBeVisible();
@@ -80,7 +82,5 @@ test("`ß` is one letter", async ({page}) => {
     await page.route("**/lexicons/Ngerman.txt*", route => route.fulfill({body: "ß\nßß\nßßß"}));
     await page.goto("");
     await chooseLexicon(page, "Ngerman");
-    await page.getByLabel("Size").selectOption("3");
-    await page.getByRole("button", {name: "Play"}).click();
     await expect(page.getByTestId("letter")).toHaveText(["ẞ", "ẞ", "ẞ", "ẞ", "ẞ", "ẞ"]);
 });

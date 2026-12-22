@@ -8,6 +8,8 @@ export interface GameState {
     readonly words: readonly string[];
     /** The first letter of a swap, once it's tapped. */
     readonly selected: Position | undefined;
+    /** The latest move, if the board is still as it left it. */
+    readonly lastSwap: readonly [Position, Position] | undefined;
     readonly numMoves: number;
     readonly showingSolution: boolean;
 }
@@ -23,36 +25,48 @@ export function startGame(solution: readonly string[]): GameState {
         solution,
         words: shuffledWords(solution),
         selected: undefined,
+        lastSwap: undefined,
         numMoves: 0,
+        showingSolution: false,
+    };
+}
+
+export function swap(game: GameState, a: Position, b: Position): GameState {
+    return {
+        ...game,
+        words: swapLetters(game.words, a, b),
+        selected: undefined,
+        lastSwap: [a, b],
+        numMoves: game.numMoves + 1,
         showingSolution: false,
     };
 }
 
 /** Select a letter, deselect it, or swap it with the one already selected. */
 export function tapLetter(game: GameState, position: Position): GameState {
-    const {selected, words, numMoves} = game;
+    const {selected} = game;
     if (!selected) {
         return {...game, selected: position};
     }
     if (selected.row === position.row && selected.column === position.column) {
         return {...game, selected: undefined};
     }
-    return {
-        ...game,
-        words: swapLetters(words, selected, position),
-        selected: undefined,
-        numMoves: numMoves + 1,
-        showingSolution: false,
-    };
+    return swap(game, selected, position);
 }
 
 /** Shuffle the letters again. The moves so far still count. */
 export function shuffleGame(game: GameState): GameState {
-    return {...game, words: shuffledWords(game.solution), selected: undefined, showingSolution: false};
+    return {
+        ...game,
+        words: shuffledWords(game.solution),
+        selected: undefined,
+        lastSwap: undefined,
+        showingSolution: false,
+    };
 }
 
 export function showSolution(game: GameState): GameState {
-    return {...game, words: game.solution, selected: undefined, showingSolution: true};
+    return {...game, words: game.solution, selected: undefined, lastSwap: undefined, showingSolution: true};
 }
 
 /** Any words win, not only the ones in the solution. */

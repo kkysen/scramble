@@ -1,89 +1,95 @@
 import {type FC, useEffect, useState} from "react";
 import {Board} from "./board";
 import type {Lexicon} from "./lexicon";
-import {type LexiconHandle, lexicons} from "./lexicons";
-import {type GameState, isSolved, showSolution, shuffleGame, startGame, tapLetter} from "./rules";
+import {lexicons} from "./lexicons";
+import {type GameState, isSolved, showSolution, shuffleGame, startGame, swap, tapLetter} from "./rules";
+import {savedSize, saveSize} from "./savedSize";
 import {Select} from "./select";
 
-interface GameOptions {
-    lexicon: Lexicon;
-    size: number;
+interface Playing {
+    readonly lexicon: Lexicon;
+    readonly game: GameState;
 }
 
-const Game: FC<{
-    lexicon: Lexicon;
-    game: GameState;
-    setGame: (game: GameState) => void;
-}> = ({lexicon, game, setGame}) => {
-    const {solution, numMoves, showingSolution} = game;
+/** Start a game of this size, or of the largest one that the lexicon has words for. */
+function play(lexicon: Lexicon, size: number): Playing {
+    const maxSize = lexicon.consecutiveLengths().length;
+    return {lexicon, game: startGame(lexicon.randomWords(Math.min(size, maxSize)))};
+}
+
+function statusOf({numMoves, showingSolution}: GameState, solved: boolean): string {
+    const moves = `${numMoves} ${numMoves === 1 ? "move" : "moves"}`;
+    if (showingSolution) {
+        return `Gave up in ${moves}`;
+    }
+    if (solved) {
+        return `You won in ${moves}!`;
+    }
+    return numMoves === 0 ? "Swap letters until every row is a word." : moves;
+}
+
+const Game: FC<
+    Playing & {
+        setGame: (game: GameState) => void;
+        startNew: () => void;
+    }
+> = ({lexicon, game, setGame, startNew}) => {
+    const {solution, words, showingSolution} = game;
     const isWord = (word: string) => lexicon.checkWord(word);
+    const solved = isSolved(game, isWord);
 
     useEffect(() => {
         console.log(solution.join("\n"));
     }, [solution]);
 
     return (
-        <div>
-            <Board game={game} isWord={isWord} onTap={position => setGame(tapLetter(game, position))} />
-            <div>
-                {showingSolution ? "Gave Up In " : ""}
-                {numMoves} Moves
-            </div>
-            <div>
-                {showingSolution && "Done!"}
-                {!showingSolution && isSolved(game, isWord) && "You Won!"}
-                {!showingSolution && !isSolved(game, isWord) && (
-                    <button onClick={() => setGame(showSolution(game))}>Show Solution</button>
+        <>
+            <Board
+                game={game}
+                isWord={isWord}
+                won={solved && !showingSolution}
+                onTap={position => setGame(tapLetter(game, position))}
+                onSwap={(a, b) => setGame(swap(game, a, b))}
+            />
+            <div className="status" role="status">
+                {statusOf(game, solved)}
+                {!solved && (
+                    <span className="visually-hidden">
+                        {" "}
+                        {words.filter(isWord).length} of {words.length} rows are words.
+                    </span>
                 )}
             </div>
-            <div>
+            <div className="actions">
+                <button onClick={startNew}>New Game</button>
                 <button onClick={() => setGame(shuffleGame(game))}>Shuffle</button>
+                <button disabled={solved} onClick={() => setGame(showSolution(game))}>
+                    Show Solution
+                </button>
             </div>
-        </div>
+        </>
     );
 };
 
-interface StartGameOptions {
-    readonly again: boolean;
-    readonly lexiconHandle: LexiconHandle;
-    readonly size?: number;
-}
-
-const NewGameChooser: FC<{
-    options: GameOptions | undefined;
-    setOptions: (options: GameOptions) => void;
-}> = ({options, setOptions}) => {
-    const starting = ((): StartGameOptions => {
-        if (options) {
-            return {
-                again: true,
-                ...options,
-                lexiconHandle: options.lexicon.handle,
-            };
-        } else {
-            return {
-                again: false,
-                lexiconHandle: lexicons.default(),
-            };
-        }
-    })();
-
-    const [lexiconHandle, setLexiconHandle] = useState(starting.lexiconHandle);
-    const [loaded, setLoaded] = useState(starting.lexiconHandle.getCached());
+export const Games: FC = () => {
+    const [lexiconHandle, setLexiconHandle] = useState(() => lexicons.default());
+    const [size, setSize] = useState(savedSize);
+    const [playing, setPlaying] = useState<Playing | undefined>();
     const [failed, setFailed] = useState(false);
     const [numRetries, setNumRetries] = useState(0);
-    const [size, setSize] = useState(starting.size);
 
-    // The last loaded lexicon stays in `loaded` while a newly chosen one loads, but it can't be played anymore.
-    const lexicon = loaded?.handle === lexiconHandle ? loaded : undefined;
+    // The last game can still be played while a newly chosen lexicon loads.
+    const loading = playing?.lexicon.handle !== lexiconHandle;
 
+    // Choosing a lexicon or a size starts a new game.
     useEffect(() => {
         let isCurrent = true;
         (async () => {
             try {
-                const newLexicon = await lexiconHandle.get();
+                const lexicon = await lexiconHandle.get();
                 if (isCurrent) {
-                    setLoaded(newLexicon);
+                    setPlaying(play(lexicon, size));
+                    lexicons.tryUpdateDefault(lexicon);
                 }
             } catch (e) {
                 console.error(e);
@@ -93,44 +99,21 @@ const NewGameChooser: FC<{
             }
         })();
         return () => {
-            // Another lexicon was chosen, so ignore this one if it finishes later.
+            // Something else was chosen, so ignore this one if it finishes later.
             isCurrent = false;
         };
-    }, [lexiconHandle, numRetries]);
-
-    useEffect(() => {
-        if (lexicon) {
-            lexicons.tryUpdateDefault(lexicon);
-        }
-    }, [lexicon]);
+    }, [lexiconHandle, size, numRetries]);
 
     return (
-        <div>
-            <button
-                disabled={!(lexicon && size !== undefined)}
-                onClick={() => {
-                    if (lexicon && size !== undefined) {
-                        setOptions({lexicon, size});
-                    } else {
-                        throw new Error(`impossible`);
-                    }
-                }}
-            >
-                {`Play${starting.again ? " Again" : ""}!`}
-            </button>
-            <br />
-            <Select
-                label="Lexicon"
-                options={[...lexicons].map(e => ({value: e.name, label: e.label()}))}
-                value={lexiconHandle.name}
-                onChange={name => {
-                    setLexiconHandle(lexicons.tryGet(name));
-                    setFailed(false);
-                    // so that an old chosen size doesn't go chosen with a wrong lexicon
-                    setSize(undefined);
-                }}
-            />
-            {!lexicon && !failed && <div role="status">Loading...</div>}
+        <>
+            {playing && (
+                <Game
+                    {...playing}
+                    setGame={game => setPlaying({...playing, game})}
+                    startNew={() => setPlaying(play(playing.lexicon, size))}
+                />
+            )}
+            {loading && !failed && <div role="status">Loading...</div>}
             {failed && (
                 <div role="alert">
                     This lexicon failed to load.{" "}
@@ -144,31 +127,29 @@ const NewGameChooser: FC<{
                     </button>
                 </div>
             )}
-            {lexicon && (
+            <div className="options">
                 <Select
-                    label="Size"
-                    options={lexicon.consecutiveLengths().map(e => ({value: `${e}`, label: `${e}`}))}
-                    value={size?.toString()}
-                    onChange={size => setSize(parseInt(size))}
+                    label="Lexicon"
+                    options={[...lexicons].map(e => ({value: e.name, label: e.label()}))}
+                    value={lexiconHandle.name}
+                    onChange={name => {
+                        setLexiconHandle(lexicons.tryGet(name));
+                        setFailed(false);
+                    }}
                 />
-            )}
-        </div>
-    );
-};
-
-export const Games: FC = () => {
-    const [options, setOptions] = useState<GameOptions | undefined>();
-    const [game, setGame] = useState<GameState | undefined>();
-    return (
-        <div>
-            {options && game && <Game lexicon={options.lexicon} game={game} setGame={setGame} />}
-            <NewGameChooser
-                options={options}
-                setOptions={options => {
-                    setOptions(options);
-                    setGame(startGame(options.lexicon.randomWords(options.size)));
-                }}
-            />
-        </div>
+                {playing && !loading && (
+                    <Select
+                        label="Size"
+                        options={playing.lexicon.consecutiveLengths().map(e => ({value: `${e}`, label: `${e}`}))}
+                        value={`${playing.game.words.length}`}
+                        onChange={value => {
+                            const size = parseInt(value);
+                            setSize(size);
+                            saveSize(size);
+                        }}
+                    />
+                )}
+            </div>
+        </>
     );
 };

@@ -3,19 +3,7 @@
 What is left to do, roughly in order.
 Items marked "undecided" are proposals that still need a decision.
 
-## 1. Interface
-
-- [ ] Show a playable board as soon as the page opens, instead of asking for a size first.
-- [ ] Put the title at the top, and the instructions out of the way of the board.
-- [ ] Swap letters by dragging, as well as by tapping.
-- [ ] Support the keyboard and screen readers.
-      The letters are plain `div`s now, and should be buttons.
-- [ ] Size the board and menus well on phones.
-- [ ] Make solved rows easier to read than red on green.
-- [ ] Animate swaps and wins, respecting `prefers-reduced-motion`.
-- [ ] Add a dark mode.
-
-## 2. Gameplay
+## 1. Gameplay
 
 - [ ] Undo.
 - [ ] Hints.
@@ -28,13 +16,13 @@ Items marked "undecided" are proposals that still need a decision.
 - [ ] Stop printing the solution to the console.
       It is there on purpose for now.
 
-## 3. Daily puzzle
+## 2. Daily puzzle
 
 - [ ] The same board for everyone each day.
 - [ ] A result to share, and streaks.
 - [ ] Undecided: whether it becomes the main mode, with free play alongside it.
 
-## 4. Lexicons
+## 3. Lexicons
 
 All the current lexicons stay for now, with English the first to improve.
 
@@ -48,3 +36,4 @@ All the current lexicons stay for now, with English the first to improve.
 - `scramble.js` stays as the old version, and nothing here changes it.
 - React stays.
 - Boards that start solved are fine.
+- Solved rows are red on green in December, for Christmas, and easier to read the rest of the year.

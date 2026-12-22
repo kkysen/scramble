@@ -7,6 +7,7 @@ const game: GameState = {
     solution: ["a", "at", "tea"],
     words: ["t", "aa", "tea"],
     selected: undefined,
+    lastSwap: undefined,
     numMoves: 0,
     showingSolution: false,
 };
@@ -27,7 +28,15 @@ test("tapping two letters swaps them and counts a move", () => {
     const selected = tapLetter(game, {row: 0, column: 0});
     expect(selected).toEqual({...game, selected: {row: 0, column: 0}});
     const swapped = tapLetter(selected, {row: 1, column: 1});
-    expect(swapped).toEqual({...game, words: ["a", "at", "tea"], numMoves: 1});
+    expect(swapped).toEqual({
+        ...game,
+        words: ["a", "at", "tea"],
+        lastSwap: [
+            {row: 0, column: 0},
+            {row: 1, column: 1},
+        ],
+        numMoves: 1,
+    });
     expect(isSolved(game, isWord)).toBeFalse();
     expect(isSolved(swapped, isWord)).toBeTrue();
 });

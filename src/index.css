@@ -1,7 +1,35 @@
+:root {
+    color-scheme: light dark;
+    --background: light-dark(#fff, #121212);
+    --text: light-dark(#1a1a1a, #eee);
+    --muted: light-dark(#595959, #aaa);
+    --border: light-dark(#bbb, #555);
+    --control: light-dark(#f2f2f2, #2a2a2a);
+    --tile: light-dark(#fff, #333);
+    --tile-text: light-dark(#000, #fff);
+    /* The top left and the bottom right of a tile, which swap when it's pressed. */
+    --lit-edge: light-dark(#eee, #777);
+    --shaded-edge: light-dark(#9a9a9a, #1c1c1c);
+    --solved: #1b7a35;
+    --solved-text: #fff;
+    --solved-lit-edge: #4fc26f;
+    --solved-shaded-edge: #0e4d20;
+}
+
+/* Red on green is hard to read, but it's Christmas. */
+.christmas {
+    --solved: #13e049;
+    --solved-text: #f00;
+    --solved-lit-edge: #eee;
+    --solved-shaded-edge: #9a9a9a;
+}
+
 body {
     margin: 0;
     /* room for the version and updates in the corners */
     padding-bottom: 3rem;
+    background-color: var(--background);
+    color: var(--text);
     font-family:
         -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans",
         "Droid Sans", "Helvetica Neue", sans-serif;
@@ -9,17 +37,210 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
+main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: max(0.5rem, env(safe-area-inset-top)) 0.75rem 0;
+    text-align: center;
+}
+
+header {
+    display: grid;
+    grid-template-columns: 2.75rem 1fr 2.75rem;
+    align-items: center;
+    width: 100%;
+}
+
+h1 {
+    grid-column: 2;
+    margin: 0;
+    font-size: 1.75rem;
+}
+
+button,
+select {
+    min-height: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--control);
+    color: inherit;
+    font: inherit;
+}
+
+button {
+    padding: 0 0.9rem;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+:focus-visible {
+    outline: 3px solid light-dark(#0b57d0, #a8c7fa);
+    outline-offset: 2px;
+}
+
+.help {
+    width: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+    font-weight: bold;
+}
+
+dialog {
+    max-width: 26rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--background);
+    color: var(--text);
+    line-height: 1.4;
+}
+
+dialog::backdrop {
+    background-color: rgb(0 0 0 / 50%);
+}
+
+dialog h2 {
+    margin: 0;
+}
+
+dialog p,
+dialog ul {
+    text-align: left;
+}
+
+dialog ul {
+    padding-left: 1.25rem;
+}
+
+dialog li + li {
+    margin-top: 0.4rem;
+}
+
+.board {
+    /* As large as fits the width, and leaves room for everything else in the height. */
+    --letter: min(4.5rem, (min(100vw, 40rem) - 1.5rem) / var(--size), max(1.75rem, (100dvh - 17rem) / var(--size)));
+}
+
+.word {
+    display: flex;
+    justify-content: center;
+}
+
+.letter {
+    position: relative;
+    box-sizing: border-box;
+    width: calc(var(--letter) * 0.94);
+    min-width: 0;
+    height: calc(var(--letter) * 0.94);
+    min-height: 0;
+    margin: calc(var(--letter) * 0.03);
+    padding: 0;
+    border: calc(var(--letter) * 0.09) solid;
+    border-color: var(--lit-edge) var(--shaded-edge) var(--shaded-edge) var(--lit-edge);
+    border-radius: 0;
+    background-color: var(--tile);
+    color: var(--tile-text);
+    font-size: calc(var(--letter) * 0.5);
+    line-height: 1;
+    /* or dragging a letter scrolls the page, or selects text */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.solved .letter {
+    --lit-edge: var(--solved-lit-edge);
+    --shaded-edge: var(--solved-shaded-edge);
+
+    border-radius: 25%;
+    background-color: var(--solved);
+    color: var(--solved-text);
+    font-weight: bold;
+}
+
+.letter[aria-pressed="true"] {
+    border-color: var(--shaded-edge) var(--lit-edge) var(--lit-edge) var(--shaded-edge);
+    background-color: #ff0;
+    color: #000;
+}
+
+.letter:focus-visible {
+    z-index: 1;
+}
+
+.letter.dragged {
+    z-index: 2;
+    cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .letter {
+        transition:
+            background-color 0.2s,
+            border-radius 0.2s;
+    }
+
+    .won .letter {
+        animation: hop 0.5s calc(0.2s + var(--index) * 0.05s) ease-out;
+    }
+}
+
+@keyframes hop {
+    40% {
+        transform: translateY(-30%);
+    }
+}
+
+.status {
+    min-height: 1.5rem;
+    font-size: 1.125rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.options {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.options label:first-child {
+    flex: 1;
+    min-width: 0;
+}
+
 select {
     display: block;
     width: 100%;
-    padding: 8px 10px;
-    border: 1px solid #ccc;
-    border-radius: 2px;
-    background-color: white;
-    color: #333;
-    font: inherit;
-    text-align: center;
-    text-align-last: center;
+    margin-top: 0.25rem;
+    padding: 0 0.6rem;
+    color: var(--text);
+    /* iOS zooms in on anything smaller */
+    font-size: 1rem;
+    text-overflow: ellipsis;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .version {
@@ -28,8 +249,8 @@ select {
     bottom: env(safe-area-inset-bottom);
     padding: 0.5rem 0.75rem;
     border-top-left-radius: 4px;
-    background-color: white;
-    color: #595959;
+    background-color: var(--background);
+    color: var(--muted);
     font-size: 0.75rem;
     text-align: right;
 }
@@ -38,12 +259,20 @@ select {
     cursor: pointer;
 }
 
+.version a {
+    color: inherit;
+}
+
 .update {
     position: fixed;
     left: env(safe-area-inset-left);
     bottom: env(safe-area-inset-bottom);
     padding: 0.5rem 0.75rem;
     border-top-right-radius: 4px;
-    background-color: white;
+    background-color: var(--background);
     font-size: 0.875rem;
+}
+
+.update button {
+    min-height: 2rem;
 }

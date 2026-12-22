@@ -1,16 +1,16 @@
 import type {FC} from "react";
 import {Games} from "./game";
+import {Help} from "./help";
+import {isChristmas} from "./season";
 
 export const Scramble: FC = () => {
     return (
-        <div>
-            <div
-                style={{
-                    textAlign: "center",
-                }}
-            >
-                <Games />
-            </div>
-        </div>
+        <main className={isChristmas(new Date()) ? "christmas" : undefined}>
+            <header>
+                <h1>Scramble</h1>
+                <Help />
+            </header>
+            <Games />
+        </main>
     );
 };

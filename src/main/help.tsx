@@ -1,0 +1,26 @@
+import {type FC, useRef} from "react";
+
+/** The instructions, behind a button. */
+export const Help: FC = () => {
+    const dialog = useRef<HTMLDialogElement>(null);
+    return (
+        <>
+            <button className="help" aria-label="How to play" onClick={() => dialog.current?.showModal()}>
+                ?
+            </button>
+            <dialog ref={dialog} aria-labelledby="help-title">
+                <h2 id="help-title">How to Play</h2>
+                <p>Swap letters until every row is a word. Any words in the lexicon count.</p>
+                <ul>
+                    <li>Drag a letter onto another one, or tap one and then the other.</li>
+                    <li>On a keyboard, move with the arrow keys, and pick letters with Enter or Space.</li>
+                    <li>A row changes color once it's a word.</li>
+                    <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
+                </ul>
+                <form method="dialog">
+                    <button>Close</button>
+                </form>
+            </dialog>
+        </>
+    );
+};
