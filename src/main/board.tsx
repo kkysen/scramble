@@ -24,6 +24,7 @@ const Letter: FC<{
     })();
     
     return <div
+        data-testid="letter"
         onClick={setSelected}
         style={{
             backgroundColor: selected ? "yellow" : isWord ? "#13E049" : "white",

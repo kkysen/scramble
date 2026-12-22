@@ -20,9 +20,13 @@ bun install
 | `bun run dev`     | Serve the app locally, and reload it on every edit    |
 | `bun run build`   | Build the app for production into `dist/`             |
 | `bun run preview` | Serve the production build in `dist/`                 |
+| `bun test`        | Run the unit tests                                    |
+| `bun run test:e2e` | Build the app, and run the browser tests on it       |
 | `bun check`       | Type check                                            |
 | `bun lint`        | Lint                                                  |
 | `bun fmt`         | Format                                                |
+
+Before the first `bun run test:e2e`, install its browser with `bunx playwright install chromium`.
 
 The app is served under `/scramble/`, as on GitHub Pages.
 

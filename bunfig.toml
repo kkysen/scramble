@@ -2,6 +2,10 @@
 # Run `vite` with Bun instead of Node.js.
 bun = true
 
+[test]
+# The browser tests in `e2e/` run with Playwright instead.
+root = "src"
+
 [fmt]
 tabWidth = 4
 printWidth = 120
