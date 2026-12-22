@@ -10,6 +10,15 @@ test.beforeEach(async ({page}) => {
     await page.route("**/lexicons/*.txt", route => route.fulfill({body: words}));
 });
 
+test("the chosen lexicon is restored after a reload", async ({page}) => {
+    await page.goto("");
+    await expect(page.getByLabel("Lexicon")).toHaveValue("American English");
+    await chooseLexicon(page, "French");
+    await expect(page.getByLabel("Size")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Lexicon")).toHaveValue("French");
+});
+
 test("`ß` is one letter", async ({page}) => {
     await page.route("**/lexicons/Ngerman.txt", route => route.fulfill({body: "ß\nßß\nßßß"}));
     await page.goto("");

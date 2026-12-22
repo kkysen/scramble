@@ -58,7 +58,7 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
     private readonly defaultNameKey: string;
     private defaultName: keyof Index;
     
-    constructor(index: Index, defaultName?: keyof Index) {
+    constructor(index: Index, fallbackName: keyof Index) {
         const handles: { [K in keyof Index]?: LexiconHandle<Index[K]> } = {};
         const entries = Object.entries(index) as unknown as readonly [keyof Index, Index[keyof Index]][];
         for (const [name, metadata] of entries) {
@@ -68,8 +68,8 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
             handles[name] = new LexiconHandleImpl(metadata);
         }
         this.handles = handles as { readonly [K in keyof Index]: LexiconHandle<Index[K]> };
-        this.defaultNameKey = "scramble.lexicon.default";
-        this.defaultName = defaultName ?? this.getDefaultName();
+        this.defaultNameKey = "scramble.lexicon.saved"; // `scramble.js` writes to `scramble.lexicon.default`
+        this.defaultName = this.getSavedName() ?? fallbackName;
         this.default().get(); // fetch immediately
     }
     
@@ -91,16 +91,15 @@ class Lexicons<Index extends {[key: string]: LexiconMetadata}> {
         return this.isName(metadata.name);
     }
     
-    private getDefaultName(): keyof Index {
+    private getSavedName(): keyof Index | undefined {
         // store default in localStorage so you resume with the previous default
         // use localStorage since it's synchronous, so don't need to use async-await here
         // since the data I'm storing is so small, just a name, that shouldn't be a problem at all
         const defaultName = localStorage.getItem(this.defaultNameKey);
         if (defaultName !== null && this.isName(defaultName)) {
             return defaultName;
-        } else {
-            return [...this].map(e => e.name).find(() => true)!;
         }
+        return undefined;
     }
     
     updateDefault(metadata: Index[keyof Index]) {
