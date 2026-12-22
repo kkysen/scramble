@@ -1,11 +1,12 @@
 import type {Position} from "./letters";
 import type {Lexicon} from "./lexicon";
 import type {GameState, Outcome, Step} from "./rules";
+import {trySave} from "./storage";
 
 const key = "scramble.game.saved";
 
 export function saveGame(lexicon: Lexicon, game: GameState) {
-    localStorage.setItem(key, JSON.stringify({lexicon: lexicon.name, game}));
+    trySave(key, {lexicon: lexicon.name, game});
 }
 
 /** The saved game, if it's one of this lexicon's. */
@@ -73,15 +74,15 @@ function parseStep(value: unknown, solution: readonly string[]): Step | undefine
     return {words, numMoves, swap: [a, b]};
 }
 
-function isObject(value: unknown): value is {readonly [key: string]: unknown} {
+export function isObject(value: unknown): value is {readonly [key: string]: unknown} {
     return typeof value === "object" && value !== null;
 }
 
-function isCount(value: unknown): value is number {
+export function isCount(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
-function isOutcome(value: unknown): value is Outcome {
+export function isOutcome(value: unknown): value is Outcome {
     return isObject(value) && (value["result"] === "won" || value["result"] === "gaveUp") && isCount(value["numMoves"]);
 }
 
@@ -94,7 +95,7 @@ function isPosition(value: unknown, size: number): value is Position {
 }
 
 /** Whether it's one word of each length, from 1 up. */
-function isBoard(value: unknown): value is readonly string[] {
+export function isBoard(value: unknown): value is readonly string[] {
     return (
         Array.isArray(value) &&
         value.length > 0 &&
@@ -102,7 +103,7 @@ function isBoard(value: unknown): value is readonly string[] {
     );
 }
 
-function isBoardOf(value: unknown, solution: readonly string[]): value is readonly string[] {
+export function isBoardOf(value: unknown, solution: readonly string[]): value is readonly string[] {
     const letters = (words: readonly string[]) => [...words.join("")].sort().join("");
     return isBoard(value) && value.length === solution.length && letters(value) === letters(solution);
 }

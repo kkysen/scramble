@@ -5,7 +5,7 @@ export const Help: FC = () => {
     const dialog = useRef<HTMLDialogElement>(null);
     return (
         <>
-            <button className="help" aria-label="How to play" onClick={() => dialog.current?.showModal()}>
+            <button className="round" aria-label="How to play" onClick={() => dialog.current?.showModal()}>
                 ?
             </button>
             <dialog ref={dialog} aria-labelledby="help-title">
@@ -20,6 +20,7 @@ export const Help: FC = () => {
                     <li>A shuffle costs a move, like a swap does.</li>
                     <li>Undo takes back a shuffle and its move, or a new game before its first swap.</li>
                     <li>Once a game ends, Undo steps back through all of it, but your score stays.</li>
+                    <li>The clock button shows your past games and their boards, which are kept in this browser.</li>
                     <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
                 </ul>
                 <form method="dialog">

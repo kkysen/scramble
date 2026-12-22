@@ -86,7 +86,9 @@ button:disabled {
     outline-offset: 2px;
 }
 
-.help {
+.round {
+    display: grid;
+    place-items: center;
     width: 2.75rem;
     padding: 0;
     border-radius: 50%;
@@ -128,6 +130,50 @@ dialog li + li {
     --letter: min(4.5rem, (min(100vw, 40rem) - 1.5rem) / var(--size), max(1.75rem, (100dvh - 17rem) / var(--size)));
 }
 
+.history {
+    width: 26rem;
+    box-sizing: border-box;
+    max-width: calc(100vw - 1rem);
+}
+
+.history details {
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+}
+
+.history summary {
+    padding: 0.6rem 0;
+    cursor: pointer;
+}
+
+.history small {
+    display: block;
+    color: var(--muted);
+}
+
+.history figure {
+    margin: 0 0 1rem;
+    text-align: center;
+}
+
+.history > button {
+    margin-top: 0.75rem;
+}
+
+/* Close stays in reach, however many games there are. */
+.history form {
+    position: sticky;
+    bottom: 0;
+    padding: 0.75rem 0;
+    background-color: var(--background);
+}
+
+.small-board {
+    --letter: min(1.75rem, (min(100vw, 26rem) - 5rem) / var(--size));
+
+    margin-top: 0.25rem;
+}
+
 .word {
     display: flex;
     justify-content: center;
@@ -153,6 +199,13 @@ dialog li + li {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+}
+
+.small-board .letter {
+    display: grid;
+    place-items: center;
+    /* These can't be dragged, so let them scroll. */
+    touch-action: auto;
 }
 
 .solved .letter {

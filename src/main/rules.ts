@@ -15,6 +15,10 @@ export interface Outcome {
     readonly numMoves: number;
 }
 
+export function countMoves(numMoves: number): string {
+    return `${numMoves} ${numMoves === 1 ? "move" : "moves"}`;
+}
+
 /** One game, from its first shuffle on. It never changes: each function below returns the next state. */
 export interface GameState {
     /** One word of each length, from 1 up. */

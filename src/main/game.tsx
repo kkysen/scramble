@@ -1,10 +1,12 @@
 import {type FC, useEffect, useState} from "react";
 import {Board} from "./board";
+import {addToHistory, finishedGame} from "./history";
 import type {Lexicon} from "./lexicon";
 import {lexicons} from "./lexicons";
 import {
     canUndo,
     checkWin,
+    countMoves,
     type GameState,
     giveUp,
     isSolved,
@@ -63,7 +65,7 @@ function startAfter({lexicon, size, game}: Playing, next: Playing): Session {
 
 function statusOf({numMoves, outcome}: GameState): string {
     const score = outcome?.numMoves ?? numMoves;
-    const moves = `${score} ${score === 1 ? "move" : "moves"}`;
+    const moves = countMoves(score);
     switch (outcome?.result) {
         case "gaveUp":
             return `Gave up in ${moves}`;
@@ -183,6 +185,12 @@ export const Games: FC = () => {
 
     function setGame(current: Session, next: GameState) {
         const game = checked(current.lexicon, next);
+        if (!current.game.outcome) {
+            const finished = finishedGame(current.lexicon.name, game, Date.now());
+            if (finished) {
+                addToHistory(finished);
+            }
+        }
         // The first swap drops the previous game, but shuffles don't.
         const isSwap = game.steps.length > current.game.steps.length && game.steps.at(-1)?.swap !== undefined;
         const previous = isSwap ? undefined : current.previous;

@@ -1,0 +1,90 @@
+import {type CSSProperties, type FC, useRef, useState} from "react";
+import {type FinishedGame, loadHistory} from "./history";
+import {displayLetter} from "./letters";
+import {countMoves} from "./rules";
+
+/** How many games to show at first, and how many more each time. */
+const pageSize = 50;
+
+const SmallBoard: FC<{label: string; words: readonly string[]; solved: boolean}> = ({label, words, solved}) => (
+    <figure>
+        <figcaption>{label}</figcaption>
+        <div
+            className="small-board"
+            role="img"
+            aria-label={words.join(", ")}
+            style={{"--size": words.length} as CSSProperties}
+        >
+            {words.map((word, row) => (
+                <div key={row} className={solved ? "word solved" : "word"}>
+                    {[...word].map((letter, column) => (
+                        <span key={column} className="letter">
+                            {displayLetter(letter)}
+                        </span>
+                    ))}
+                </div>
+            ))}
+        </div>
+    </figure>
+);
+
+const PastGame: FC<{game: FinishedGame}> = ({game: {endedAt, lexicon, outcome, solution, start, end}}) => {
+    const won = outcome.result === "won";
+    const isSolution = end.join() === solution.join();
+    return (
+        <details>
+            <summary>
+                {won ? "Won" : "Gave up"} in {countMoves(outcome.numMoves)}
+                <small>
+                    Size {solution.length}, {lexicon},{" "}
+                    {new Date(endedAt).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "short"})}
+                </small>
+            </summary>
+            <SmallBoard label="Start" words={start} solved={false} />
+            <SmallBoard label={won ? "Your words" : "When you gave up"} words={end} solved={won} />
+            {!(won && isSolution) && <SmallBoard label="Hidden words" words={solution} solved />}
+        </details>
+    );
+};
+
+/** Every finished game and its boards, behind a button. */
+export const History: FC = () => {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const [games, setGames] = useState<readonly FinishedGame[]>([]);
+    const [numShown, setNumShown] = useState(pageSize);
+    return (
+        <>
+            <button
+                className="round"
+                aria-label="Past games"
+                onClick={() => {
+                    setGames(loadHistory().reverse());
+                    setNumShown(pageSize);
+                    dialog.current?.showModal();
+                }}
+            >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                    <path
+                        d="M12 7v5l3.5 2M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                    />
+                </svg>
+            </button>
+            <dialog ref={dialog} className="history" aria-labelledby="history-title">
+                <h2 id="history-title">Past Games</h2>
+                {games.length === 0 && <p>Games you win or give up on show up here.</p>}
+                {games.slice(0, numShown).map((game, i) => (
+                    // The list only changes while it's closed.
+                    <PastGame key={`${game.endedAt} ${i}`} game={game} />
+                ))}
+                {games.length > numShown && <button onClick={() => setNumShown(numShown + pageSize)}>Show More</button>}
+                <form method="dialog">
+                    <button>Close</button>
+                </form>
+            </dialog>
+        </>
+    );
+};

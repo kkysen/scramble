@@ -321,6 +321,33 @@ test("a finished game is resumed, and can still be undone", async ({page}) => {
     await expect(page.getByRole("status")).toContainText("Gave up in 0 moves");
 });
 
+test("past games are kept with their boards", async ({page}) => {
+    const letters = await openUnsolved(page);
+    const start = await letters.allInnerTexts();
+    await swapLetters(letters, 1, 2);
+    const end = await letters.allInnerTexts();
+    await page.getByRole("button", {name: "Give Up"}).click();
+    // What happens after the end isn't another game.
+    await page.getByRole("button", {name: "Undo"}).click();
+    await solve(letters);
+    await openUnsolved(page);
+    await solve(letters);
+    await expect(page.getByRole("status")).toContainText("You won in");
+    await page.reload();
+
+    await page.getByRole("button", {name: "Past games"}).click();
+    const dialog = page.getByRole("dialog", {name: "Past Games"});
+    const games = dialog.locator("details");
+    await expect(games).toHaveCount(2);
+    await expect(games.nth(0)).toContainText("Won in");
+    await expect(games.nth(1)).toContainText("Gave up in 1 move");
+    await games.nth(1).locator("summary").click();
+    await expect(games.nth(1).locator(".letter")).toHaveText([...start, ...end, ..."AATTEA"]);
+    await expect(games.nth(1).locator("figcaption")).toHaveText(["Start", "When you gave up", "Hidden words"]);
+    await dialog.getByRole("button", {name: "Close"}).click();
+    await expect(dialog).toBeHidden();
+});
+
 test("the instructions open and close", async ({page}) => {
     await page.goto("");
     const dialog = page.getByRole("dialog", {name: "How to Play"});

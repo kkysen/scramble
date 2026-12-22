@@ -31,6 +31,7 @@ All the current lexicons stay for now, with English the first to improve.
 
 ## Decided
 
+- Every game won or given up on is kept with its boards, in the browser only.
 - `scramble.js` stays as the old version, and nothing here changes it.
 - React stays.
 - Boards that start solved are fine.
