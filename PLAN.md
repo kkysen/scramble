@@ -35,4 +35,5 @@ All the current lexicons stay for now, with English the first to improve.
 - React stays.
 - Boards that start solved are fine.
 - Solved rows are red on green in December, for Christmas, and easier to read the rest of the year.
-- Undoing a swap takes back its move too, and giving up can't be undone.
+- Mid-game, Undo only takes back shuffles, or goes back to the previous game before the new one's first swap.
+  Once a game ends, its score is locked, and Undo steps back through all of it, including giving up.

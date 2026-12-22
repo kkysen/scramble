@@ -5,12 +5,17 @@ import {shuffled} from "./shuffle";
 export interface Step {
     readonly words: readonly string[];
     readonly numMoves: number;
-    readonly showingSolution: boolean;
     /** The swap that changed it, or nothing if it was shuffled. */
     readonly swap: readonly [Position, Position] | undefined;
 }
 
-/** One game, from its first shuffle to its win. It never changes: each function below returns the next state. */
+/** How a game ended, and the score it ended with. */
+export interface Outcome {
+    readonly result: "won" | "gaveUp";
+    readonly numMoves: number;
+}
+
+/** One game, from its first shuffle on. It never changes: each function below returns the next state. */
 export interface GameState {
     /** One word of each length, from 1 up. */
     readonly solution: readonly string[];
@@ -22,7 +27,8 @@ export interface GameState {
     /** Every change so far that can be undone, oldest first. */
     readonly steps: readonly Step[];
     readonly numMoves: number;
-    readonly showingSolution: boolean;
+    /** Set once the game ends, and then never changed, whatever happens to the board. */
+    readonly outcome: Outcome | undefined;
 }
 
 /** Shuffle all the letters together, and deal them back out into words of the same lengths. */
@@ -39,13 +45,13 @@ export function startGame(solution: readonly string[]): GameState {
         lastSwap: undefined,
         steps: [],
         numMoves: 0,
-        showingSolution: false,
+        outcome: undefined,
     };
 }
 
 /** The steps to undo a change to `game`, once it's changed. */
-function withStep({steps, words, numMoves, showingSolution}: GameState, swap: Step["swap"]): readonly Step[] {
-    return [...steps, {words, numMoves, showingSolution, swap}];
+function withStep({steps, words, numMoves}: GameState, swap: Step["swap"]): readonly Step[] {
+    return [...steps, {words, numMoves, swap}];
 }
 
 export function swap(game: GameState, a: Position, b: Position): GameState {
@@ -56,22 +62,26 @@ export function swap(game: GameState, a: Position, b: Position): GameState {
         lastSwap: [a, b],
         steps: withStep(game, [a, b]),
         numMoves: game.numMoves + 1,
-        showingSolution: false,
     };
 }
 
-/** Take back the last swap or shuffle, and its move. */
+/** Mid-game, only a shuffle can be undone. Once the game has ended, everything can be. */
+export function canUndo({steps, outcome}: GameState): boolean {
+    const step = steps.at(-1);
+    return step !== undefined && (outcome !== undefined || step.swap === undefined);
+}
+
+/** Take back the last change and its move, if it can be. The outcome stays. */
 export function undo(game: GameState): GameState {
     const step = game.steps.at(-1);
-    if (!step) {
+    if (!step || !canUndo(game)) {
         return game;
     }
-    const {words, numMoves, showingSolution, swap} = step;
+    const {words, numMoves, swap} = step;
     return {
         ...game,
         words,
         numMoves,
-        showingSolution,
         selected: undefined,
         // Swapping the same letters again is what takes a swap back.
         lastSwap: swap && [...swap],
@@ -99,23 +109,33 @@ export function shuffleGame(game: GameState): GameState {
         selected: undefined,
         lastSwap: undefined,
         steps: withStep(game, undefined),
-        showingSolution: false,
     };
 }
 
-/** Give up. This can't be undone, since the solution can't be unseen. */
-export function showSolution(game: GameState): GameState {
+/** Show the solution, unless the game has already ended. */
+export function giveUp(game: GameState): GameState {
+    if (game.outcome) {
+        return game;
+    }
     return {
         ...game,
         words: game.solution,
         selected: undefined,
         lastSwap: undefined,
-        steps: [],
-        showingSolution: true,
+        steps: withStep(game, undefined),
+        outcome: {result: "gaveUp", numMoves: game.numMoves},
     };
 }
 
 /** Any words win, not only the ones in the solution. */
 export function isSolved(game: GameState, isWord: (word: string) => boolean): boolean {
     return game.words.every(isWord);
+}
+
+/** End the game if it has just been won. */
+export function checkWin(game: GameState, isWord: (word: string) => boolean): GameState {
+    if (game.outcome || !isSolved(game, isWord)) {
+        return game;
+    }
+    return {...game, outcome: {result: "won", numMoves: game.numMoves}};
 }

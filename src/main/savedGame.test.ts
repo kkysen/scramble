@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {shuffleGame, startGame, swap, tapLetter} from "./rules";
+import {giveUp, shuffleGame, startGame, swap, tapLetter} from "./rules";
 import {parseGame} from "./savedGame";
 
 const started = startGame(["a", "at", "tea"]);
@@ -16,6 +16,11 @@ test("a saved game is the same, but for the selection and the last swap", () => 
     expect(parseGame(reload(selected))).toEqual({...swapped, lastSwap: undefined});
 });
 
+test("a finished game keeps its outcome", () => {
+    const ended = giveUp(game);
+    expect(parseGame(reload(ended))).toEqual(ended);
+});
+
 test("anything else isn't a game", () => {
     for (const value of [
         undefined,
@@ -27,7 +32,10 @@ test("anything else isn't a game", () => {
         {...game, words: ["b", "at", "tea"]},
         {...game, words: ["at", "a", "tea"]},
         {...game, numMoves: -1},
-        {...game, showingSolution: undefined},
+        {...game, showingSolution: false},
+        {...game, outcome: null},
+        {...game, outcome: {result: "lost", numMoves: 1}},
+        {...game, outcome: {result: "won"}},
         {...game, steps: undefined},
         {...game, steps: [{}]},
         {...game, steps: [{...game.steps[0], swap: [{row: 0, column: 0}]}]},

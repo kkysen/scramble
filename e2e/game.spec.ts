@@ -11,15 +11,49 @@ async function openUnsolved(page: Page): Promise<Locator> {
     const letters = page.getByTestId("letter");
     await expect(letters).toHaveCount(6);
     // Boards can start solved, or with the first and last letters the same.
+    // Start over until one isn't, rather than shuffle it, which would keep a win and leave steps to undo.
     await expect(async () => {
-        const [first, second, third, , , last] = await letters.allInnerTexts();
-        const isUsable = first === "T" && last === "A" && second !== undefined && third !== undefined;
+        const [first, , , , , last] = await letters.allInnerTexts();
+        const isUsable = first === "T" && last === "A";
         if (!isUsable) {
-            await page.getByRole("button", {name: "Shuffle"}).click();
+            await page.evaluate(() => localStorage.removeItem("scramble.game.saved"));
+            await page.reload();
+            await expect(letters).toHaveCount(6);
         }
         expect(isUsable).toBe(true);
     }).toPass({intervals: [10]});
     return letters;
+}
+
+async function swapLetters(letters: Locator, i: number, j: number) {
+    await letters.nth(i).click();
+    await letters.nth(j).click();
+}
+
+/** Swap an unsolved board from `openUnsolved` into words. */
+async function solve(letters: Locator) {
+    const solution = [..."AATTEA"];
+    for (const [i, letter] of solution.entries()) {
+        const current = await letters.allInnerTexts();
+        if (current[i] !== letter) {
+            await swapLetters(letters, i, current.indexOf(letter, i));
+        }
+    }
+    await expect(letters).toHaveText(solution);
+}
+
+/** Undo until there's nothing left to undo. */
+async function undoAll(page: Page) {
+    const undo = page.getByRole("button", {name: "Undo"});
+    while (await undo.isEnabled()) {
+        await undo.click();
+    }
+}
+
+/** Press Shuffle, and return the board it gave. */
+async function shuffle(page: Page): Promise<string[]> {
+    await page.getByRole("button", {name: "Shuffle"}).click();
+    return page.getByTestId("letter").allInnerTexts();
 }
 
 function swapped(letters: readonly string[], i: number, j: number): string[] {
@@ -144,56 +178,147 @@ test("shuffling keeps the move count", async ({page}) => {
 
 test("swapping the letters into words wins", async ({page}) => {
     const letters = await openUnsolved(page);
-    const solution = [..."AATTEA"];
-    for (const [i, letter] of solution.entries()) {
-        const current = await letters.allInnerTexts();
-        if (current[i] !== letter) {
-            await letters.nth(i).click();
-            await letters.nth(current.indexOf(letter, i)).click();
-        }
-    }
-    await expect(letters).toHaveText(solution);
+    await solve(letters);
     await expect(page.getByRole("status")).toContainText("You won in");
     await expect(page.getByRole("button", {name: "Give Up"})).toBeDisabled();
 });
 
-test("undo takes back a swap and its move, from the button and the keyboard", async ({page}) => {
+test("shuffles undo one by one, from the button and the keyboard, and keep the moves", async ({page}) => {
     const letters = await openUnsolved(page);
-    const before = await letters.allInnerTexts();
-    for (const undo of [
+    // Swapping the two in the second row can't solve it, since the first is still T.
+    await swapLetters(letters, 1, 2);
+    const boards = [await letters.allInnerTexts()];
+    boards.push(await shuffle(page), await shuffle(page));
+    for (const [i, undo] of [
         () => page.getByRole("button", {name: "Undo"}).click(),
         () => page.keyboard.press("ControlOrMeta+z"),
-    ]) {
-        await letters.nth(0).click();
-        await letters.nth(5).click();
-        await expect(letters).toHaveText(swapped(before, 0, 5));
+    ].entries()) {
         await undo();
-        await expect(letters).toHaveText(before);
-        await expect(page.getByRole("status")).not.toContainText(/1 move\b/);
+        await expect(letters).toHaveText(boards[1 - i] ?? []);
+    }
+    // A shuffle can end the game by chance, and then everything can be undone.
+    const status = page.getByRole("status");
+    await expect(status).toContainText(/1 move\b/);
+    if (!(await status.innerText()).includes("won")) {
+        await expect(page.getByRole("button", {name: "Undo"})).toBeDisabled();
     }
 });
 
-test("a game goes on after a reload, and can still be undone", async ({page}) => {
+test("a swap can't be undone mid-game", async ({page}) => {
     const letters = await openUnsolved(page);
     const before = await letters.allInnerTexts();
-    // Swapping the two in the second row can't solve it, since the first is still T.
-    await letters.nth(1).click();
-    await letters.nth(2).click();
+    await swapLetters(letters, 1, 2);
+    await expect(page.getByRole("button", {name: "Undo"})).toBeDisabled();
+    await page.keyboard.press("ControlOrMeta+z");
     await expect(letters).toHaveText(swapped(before, 1, 2));
+});
+
+test("undo goes back to the game before New Game, after undoing its shuffles", async ({page}) => {
+    const letters = await openUnsolved(page);
+    await swapLetters(letters, 1, 2);
+    const before = await letters.allInnerTexts();
+    await page.getByRole("button", {name: "New Game"}).click();
+    const first = await letters.allInnerTexts();
+    await shuffle(page);
+    const undo = page.getByRole("button", {name: "Undo"});
+    await undo.click();
+    // The new game can start solved, and then its shuffle is all there is to step through.
+    await expect(letters).toHaveText(first);
+    await undo.click();
+    await expect(letters).toHaveText(before);
+    await expect(page.getByRole("status")).toContainText(/1 move\b/);
+    await expect(undo).toBeDisabled();
+});
+
+test("undo goes back to the game of the previous size", async ({page}) => {
+    const letters = await openUnsolved(page);
+    await swapLetters(letters, 1, 2);
+    const before = await letters.allInnerTexts();
+    await page.getByLabel("Size").selectOption("2");
+    await expect(letters).toHaveCount(3);
+    await page.getByRole("button", {name: "Undo"}).click();
+    await expect(letters).toHaveText(before);
+    await expect(page.getByLabel("Size")).toHaveValue("3");
+    await expect(page.getByRole("status")).toContainText(/1 move\b/);
+    await expect(page.getByRole("button", {name: "Undo"})).toBeDisabled();
     await page.reload();
-    await expect(letters).toHaveText(swapped(before, 1, 2));
+    await expect(letters).toHaveText(before);
+});
+
+test("undo goes back to the game of the previous lexicon", async ({page}) => {
+    await mockLexicon(page, "British English", ["i", "in", "tin"]);
+    const letters = await openUnsolved(page);
+    await swapLetters(letters, 1, 2);
+    const before = await letters.allInnerTexts();
+    const lexicon = page.getByLabel("Lexicon");
+    await lexicon.selectOption("British English");
+    await expect(letters.filter({hasText: "I"})).not.toHaveCount(0);
+    await page.getByRole("button", {name: "Undo"}).click();
+    await expect(letters).toHaveText(before);
+    await expect(lexicon).toHaveValue("American English");
+    // It stays, rather than another new game starting over it.
+    await expect(page.getByLabel("Size")).toHaveValue("3");
+    await expect(letters).toHaveText(before);
+    await expect(page.getByRole("button", {name: "Undo"})).toBeDisabled();
+    await page.reload();
+    await expect(lexicon).toHaveValue("American English");
+    await expect(letters).toHaveText(before);
+});
+
+test("after giving up, everything can be undone, but the score stays", async ({page}) => {
+    const letters = await openUnsolved(page);
+    await swapLetters(letters, 1, 2);
+    const before = await letters.allInnerTexts();
+    await page.getByRole("button", {name: "Give Up"}).click();
+    const status = page.getByRole("status");
+    await expect(status).toContainText("Gave up in 1 move");
+    await expect(page.getByRole("button", {name: "Give Up"})).toBeDisabled();
+    await page.getByRole("button", {name: "Undo"}).click();
+    await expect(letters).toHaveText(before);
+    await solve(letters);
+    await expect(status).toContainText("Gave up in 1 move");
+    await expect(page.locator(".board.won")).toHaveCount(0);
+    await undoAll(page);
+    await expect(status).toContainText("Gave up in 1 move");
+    await expect(letters).not.toHaveText([..."AATTEA"]);
+});
+
+test("after winning, swaps can be undone, but the score stays", async ({page}) => {
+    const letters = await openUnsolved(page);
+    await solve(letters);
+    const status = page.getByRole("status");
+    const score = await status.innerText();
+    await expect(page.locator(".board.won")).toHaveCount(1);
+    await page.getByRole("button", {name: "Undo"}).click();
+    await expect(letters).not.toHaveText([..."AATTEA"]);
+    await expect(page.locator(".board.won")).toHaveCount(0);
+    await expect(status).toContainText(score);
+    await shuffle(page);
+    await expect(status).toContainText(score);
+});
+
+test("a game goes on after a reload, and its shuffles can still be undone", async ({page}) => {
+    const letters = await openUnsolved(page);
+    await swapLetters(letters, 1, 2);
+    const before = await letters.allInnerTexts();
+    const after = await shuffle(page);
+    await page.reload();
+    await expect(letters).toHaveText(after);
     await expect(page.getByRole("status")).toContainText(/1 move\b/);
     await page.getByRole("button", {name: "Undo"}).click();
     await expect(letters).toHaveText(before);
 });
 
-test("a finished game isn't resumed", async ({page}) => {
-    await openUnsolved(page);
+test("a finished game is resumed, and can still be undone", async ({page}) => {
+    const letters = await openUnsolved(page);
+    const before = await letters.allInnerTexts();
     await page.getByRole("button", {name: "Give Up"}).click();
-    await expect(page.getByRole("status")).toContainText("Gave up");
     await page.reload();
-    await expect(page.getByTestId("letter")).toHaveCount(6);
-    await expect(page.getByRole("status")).not.toContainText("Gave up");
+    await expect(letters).toHaveText([..."AATTEA"]);
+    await expect(page.getByRole("status")).toContainText("Gave up in 0 moves");
+    await page.getByRole("button", {name: "Undo"}).click();
+    await expect(letters).toHaveText(before);
+    await expect(page.getByRole("status")).toContainText("Gave up in 0 moves");
 });
 
 test("the instructions open and close", async ({page}) => {

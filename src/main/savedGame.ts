@@ -1,6 +1,6 @@
 import type {Position} from "./letters";
 import type {Lexicon} from "./lexicon";
-import type {GameState, Step} from "./rules";
+import type {GameState, Outcome, Step} from "./rules";
 
 const key = "scramble.game.saved";
 
@@ -30,15 +30,16 @@ export function loadGame(lexicon: Lexicon): GameState | undefined {
 
 /** Another version of the app can have saved it, so check all of it. */
 export function parseGame(value: unknown): GameState | undefined {
-    if (!isObject(value)) {
+    // An old save has `showingSolution`, and no outcome, which would otherwise look like an unfinished game.
+    if (!isObject(value) || "showingSolution" in value) {
         return undefined;
     }
-    const {solution, words, steps, numMoves, showingSolution} = value;
+    const {solution, words, steps, numMoves, outcome} = value;
     if (
         !isBoard(solution) ||
         !isBoardOf(words, solution) ||
         !isCount(numMoves) ||
-        typeof showingSolution !== "boolean" ||
+        !(outcome === undefined || isOutcome(outcome)) ||
         !Array.isArray(steps)
     ) {
         return undefined;
@@ -48,19 +49,19 @@ export function parseGame(value: unknown): GameState | undefined {
         return undefined;
     }
     // Leave out the last swap, so that it isn't animated again.
-    return {solution, words, selected: undefined, lastSwap: undefined, steps: parsedSteps, numMoves, showingSolution};
+    return {solution, words, selected: undefined, lastSwap: undefined, steps: parsedSteps, numMoves, outcome};
 }
 
 function parseStep(value: unknown, solution: readonly string[]): Step | undefined {
     if (!isObject(value)) {
         return undefined;
     }
-    const {words, numMoves, showingSolution, swap} = value;
-    if (!isBoardOf(words, solution) || !isCount(numMoves) || typeof showingSolution !== "boolean") {
+    const {words, numMoves, swap} = value;
+    if (!isBoardOf(words, solution) || !isCount(numMoves)) {
         return undefined;
     }
     if (swap === undefined) {
-        return {words, numMoves, showingSolution, swap};
+        return {words, numMoves, swap};
     }
     if (!Array.isArray(swap) || swap.length !== 2) {
         return undefined;
@@ -69,7 +70,7 @@ function parseStep(value: unknown, solution: readonly string[]): Step | undefine
     if (!isPosition(a, solution.length) || !isPosition(b, solution.length)) {
         return undefined;
     }
-    return {words, numMoves, showingSolution, swap: [a, b]};
+    return {words, numMoves, swap: [a, b]};
 }
 
 function isObject(value: unknown): value is {readonly [key: string]: unknown} {
@@ -78,6 +79,10 @@ function isObject(value: unknown): value is {readonly [key: string]: unknown} {
 
 function isCount(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isOutcome(value: unknown): value is Outcome {
+    return isObject(value) && (value["result"] === "won" || value["result"] === "gaveUp") && isCount(value["numMoves"]);
 }
 
 function isPosition(value: unknown, size: number): value is Position {

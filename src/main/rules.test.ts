@@ -1,5 +1,16 @@
 import {expect, test} from "bun:test";
-import {type GameState, isSolved, showSolution, shuffleGame, startGame, swap, tapLetter, undo} from "./rules";
+import {
+    canUndo,
+    checkWin,
+    type GameState,
+    giveUp,
+    isSolved,
+    shuffleGame,
+    startGame,
+    swap,
+    tapLetter,
+    undo,
+} from "./rules";
 
 const solution = ["a", "at", "tea", "team"];
 
@@ -10,7 +21,7 @@ const game: GameState = {
     lastSwap: undefined,
     steps: [],
     numMoves: 0,
-    showingSolution: false,
+    outcome: undefined,
 };
 
 const isWord = (word: string) => ["a", "at", "tea", "eat"].includes(word);
@@ -40,7 +51,6 @@ test("tapping two letters swaps them and counts a move", () => {
             {
                 words: game.words,
                 numMoves: 0,
-                showingSolution: false,
                 swap: [
                     {row: 0, column: 0},
                     {row: 1, column: 1},
@@ -68,26 +78,50 @@ test("shuffling keeps the moves and the solution, and drops the selection", () =
     expect(sortedLetters(shuffled.words)).toEqual(sortedLetters(game.solution));
 });
 
-test("the solution shows until the board changes", () => {
-    const shown = showSolution({...game, numMoves: 2});
-    expect(shown).toEqual({...game, words: game.solution, numMoves: 2, showingSolution: true});
-    const selected = tapLetter(shown, {row: 0, column: 0});
-    expect(selected.showingSolution).toBeTrue();
-    expect(tapLetter(selected, {row: 1, column: 0}).showingSolution).toBeFalse();
-    expect(shuffleGame(shown).showingSolution).toBeFalse();
+const a = {row: 0, column: 0};
+const b = {row: 1, column: 1};
+
+test("giving up shows the solution, and ends the game once", () => {
+    const gaveUp = giveUp({...game, numMoves: 2});
+    expect(gaveUp).toMatchObject({words: game.solution, outcome: {result: "gaveUp", numMoves: 2}});
+    expect(giveUp(gaveUp)).toBe(gaveUp);
+    expect(checkWin(gaveUp, isWord)).toBe(gaveUp);
 });
 
-test("undoing takes back swaps and shuffles, one at a time, with their moves", () => {
-    const swapped = swap(game, {row: 0, column: 0}, {row: 1, column: 1});
-    const shuffled = shuffleGame(swapped);
-    expect(undo(shuffled)).toEqual({...swapped, lastSwap: undefined});
-    expect(undo(undo(shuffled))).toEqual({...game, lastSwap: swapped.lastSwap});
-    expect(undo(game)).toBe(game);
+test("a solved board wins, and the score stays", () => {
+    expect(checkWin(game, isWord)).toBe(game);
+    const won = checkWin(swap(game, a, b), isWord);
+    expect(won.outcome).toEqual({result: "won", numMoves: 1});
+    const later = checkWin(swap(swap(won, a, b), a, b), isWord);
+    expect(later.numMoves).toBe(3);
+    expect(later.outcome).toEqual({result: "won", numMoves: 1});
+    expect(checkWin(shuffleGame(won), isWord).outcome).toEqual({result: "won", numMoves: 1});
+    expect(giveUp(won)).toBe(won);
 });
 
-test("giving up can't be undone", () => {
-    const shown = showSolution(swap(game, {row: 0, column: 0}, {row: 1, column: 1}));
-    expect(undo(shown)).toBe(shown);
-    // but a swap after it can be
-    expect(undo(swap(shown, {row: 0, column: 0}, {row: 1, column: 0})).showingSolution).toBeTrue();
+test("mid-game, only shuffles can be undone, one at a time", () => {
+    expect(canUndo(game)).toBeFalse();
+    const swapped = swap(game, a, b);
+    expect(canUndo(swapped)).toBeFalse();
+    expect(undo(swapped)).toBe(swapped);
+    const once = shuffleGame(swapped);
+    const twice = shuffleGame(once);
+    expect(canUndo(twice)).toBeTrue();
+    expect(undo(twice)).toEqual(once);
+    expect(undo(undo(twice))).toEqual({...swapped, lastSwap: undefined});
+    expect(canUndo(undo(undo(twice)))).toBeFalse();
+});
+
+test("after the end, everything can be undone, but not the outcome", () => {
+    const ended = giveUp(swap(game, a, b));
+    const later = shuffleGame(swap(ended, a, b));
+    let undone = later;
+    for (const words of [swap(ended, a, b).words, ended.words, swap(game, a, b).words, game.words]) {
+        expect(canUndo(undone)).toBeTrue();
+        undone = undo(undone);
+        expect(undone.words).toEqual(words);
+        expect(undone.outcome).toEqual({result: "gaveUp", numMoves: 1});
+    }
+    expect(undone.numMoves).toBe(0);
+    expect(canUndo(undone)).toBeFalse();
 });
