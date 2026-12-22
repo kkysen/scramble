@@ -4,7 +4,7 @@ bun = true
 
 [test]
 # The browser tests in `e2e/` run with Playwright instead.
-root = "src"
+pathIgnorePatterns = ["e2e/**", ".scratch/**", "dist/**"]
 
 [fmt]
 tabWidth = 4

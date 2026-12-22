@@ -1,0 +1,12 @@
+{
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "composite": true,
+        "noEmit": false,
+        "emitDeclarationOnly": true,
+        "rootDir": "..",
+        "outDir": "../.scratch/worker"
+    },
+    "include": [".", "../src/main/*.ts"],
+    "exclude": ["../src/main/*.test.ts", ".wrangler"]
+}
