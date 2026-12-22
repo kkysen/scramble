@@ -1,6 +1,6 @@
 import {type FC, useEffect, useRef, useState} from "react";
 import {describeStreak} from "./daily";
-import {dayNumber, dayOfNumber, describeDay} from "./day";
+import {DayPicker} from "./dayPicker";
 import {
     describeError,
     describePlayer,
@@ -216,22 +216,16 @@ const Contents: FC<{today: string}> = ({today}) => {
         setPlayer(loadPlayer());
     }
 
-    function move(numDays: number) {
-        setMessage("");
-        setDay(dayOfNumber(dayNumber(day) + numDays) ?? day);
-    }
-
     return (
         <>
-            <div className="days">
-                <button className="round" aria-label="The day before" onClick={() => move(-1)}>
-                    ‹
-                </button>
-                {describeDay(day)}
-                <button className="round" aria-label="The day after" disabled={day >= today} onClick={() => move(1)}>
-                    ›
-                </button>
-            </div>
+            <DayPicker
+                day={day}
+                today={today}
+                onChange={day => {
+                    setMessage("");
+                    setDay(day);
+                }}
+            />
             {board && (
                 <>
                     <Ranking board={board} />

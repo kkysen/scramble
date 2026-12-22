@@ -250,6 +250,19 @@ dialog li + li {
     margin: 0.5rem 0;
 }
 
+.days input {
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 0.6rem;
+    background-color: var(--background);
+    color: var(--text);
+    /* iOS zooms in on anything smaller */
+    font: inherit;
+    font-size: 1rem;
+}
+
 .leaderboard .name {
     position: static;
     display: flex;
