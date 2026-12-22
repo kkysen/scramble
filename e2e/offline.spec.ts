@@ -114,8 +114,11 @@ test("a new version is offered, and a tap reloads to it", async ({page, site}) =
     // The old version keeps running until the tap.
     await expect(page.getByText("New version available.")).toBeVisible();
     await expect(page).toHaveTitle("Scramble");
+    const letters = await page.getByTestId("letter").allInnerTexts();
     await page.getByRole("button", {name: "Reload"}).click();
     await expect(page).toHaveTitle("New Scramble");
+    // The game goes on.
+    await expect(page.getByTestId("letter")).toHaveText(letters);
     await expect(page.getByLabel("Size")).toBeVisible();
     await expect(page.getByText("New version available.")).toBeHidden();
 

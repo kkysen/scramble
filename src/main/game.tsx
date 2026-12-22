@@ -2,7 +2,8 @@ import {type FC, useEffect, useState} from "react";
 import {Board} from "./board";
 import type {Lexicon} from "./lexicon";
 import {lexicons} from "./lexicons";
-import {type GameState, isSolved, showSolution, shuffleGame, startGame, swap, tapLetter} from "./rules";
+import {type GameState, isSolved, showSolution, shuffleGame, startGame, swap, tapLetter, undo} from "./rules";
+import {loadGame, saveGame} from "./savedGame";
 import {savedSize, saveSize} from "./savedSize";
 import {Select} from "./select";
 
@@ -11,10 +12,22 @@ interface Playing {
     readonly game: GameState;
 }
 
-/** Start a game of this size, or of the largest one that the lexicon has words for. */
+/** The largest size, up to this one, that the lexicon has words for. */
+function playableSize(lexicon: Lexicon, size: number): number {
+    return Math.min(size, lexicon.consecutiveLengths().length);
+}
+
 function play(lexicon: Lexicon, size: number): Playing {
-    const maxSize = lexicon.consecutiveLengths().length;
-    return {lexicon, game: startGame(lexicon.randomWords(Math.min(size, maxSize)))};
+    return {lexicon, game: startGame(lexicon.randomWords(playableSize(lexicon, size)))};
+}
+
+/** Go on with the saved game if it's of this lexicon and size, and isn't over. Otherwise, start a new one. */
+function resume(lexicon: Lexicon, size: number): Playing {
+    const game = loadGame(lexicon);
+    if (game?.words.length === playableSize(lexicon, size) && !isSolved(game, word => lexicon.checkWord(word))) {
+        return {lexicon, game};
+    }
+    return play(lexicon, size);
 }
 
 function statusOf({numMoves, showingSolution}: GameState, solved: boolean): string {
@@ -42,6 +55,21 @@ const Game: FC<
         console.log(solution.join("\n"));
     }, [solution]);
 
+    useEffect(() => {
+        saveGame(lexicon, game);
+    }, [lexicon, game]);
+
+    useEffect(() => {
+        function onKeyDown(event: KeyboardEvent) {
+            if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key === "z") {
+                event.preventDefault();
+                setGame(undo(game));
+            }
+        }
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    }, [game, setGame]);
+
     return (
         <>
             <Board
@@ -62,9 +90,12 @@ const Game: FC<
             </div>
             <div className="actions">
                 <button onClick={startNew}>New Game</button>
+                <button disabled={game.steps.length === 0} onClick={() => setGame(undo(game))}>
+                    Undo
+                </button>
                 <button onClick={() => setGame(shuffleGame(game))}>Shuffle</button>
                 <button disabled={solved} onClick={() => setGame(showSolution(game))}>
-                    Show Solution
+                    Give Up
                 </button>
             </div>
         </>
@@ -88,7 +119,7 @@ export const Games: FC = () => {
             try {
                 const lexicon = await lexiconHandle.get();
                 if (isCurrent) {
-                    setPlaying(play(lexicon, size));
+                    setPlaying(resume(lexicon, size));
                     lexicons.tryUpdateDefault(lexicon);
                 }
             } catch (e) {

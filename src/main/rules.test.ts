@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {type GameState, isSolved, showSolution, shuffleGame, startGame, tapLetter} from "./rules";
+import {type GameState, isSolved, showSolution, shuffleGame, startGame, swap, tapLetter, undo} from "./rules";
 
 const solution = ["a", "at", "tea", "team"];
 
@@ -8,6 +8,7 @@ const game: GameState = {
     words: ["t", "aa", "tea"],
     selected: undefined,
     lastSwap: undefined,
+    steps: [],
     numMoves: 0,
     showingSolution: false,
 };
@@ -35,6 +36,17 @@ test("tapping two letters swaps them and counts a move", () => {
             {row: 0, column: 0},
             {row: 1, column: 1},
         ],
+        steps: [
+            {
+                words: game.words,
+                numMoves: 0,
+                showingSolution: false,
+                swap: [
+                    {row: 0, column: 0},
+                    {row: 1, column: 1},
+                ],
+            },
+        ],
         numMoves: 1,
     });
     expect(isSolved(game, isWord)).toBeFalse();
@@ -52,7 +64,7 @@ test("words that aren't in the solution win too", () => {
 
 test("shuffling keeps the moves and the solution, and drops the selection", () => {
     const shuffled = shuffleGame({...game, numMoves: 3, selected: {row: 0, column: 0}});
-    expect(shuffled).toEqual({...game, words: shuffled.words, numMoves: 3});
+    expect(shuffled).toMatchObject({solution: game.solution, selected: undefined, numMoves: 3});
     expect(sortedLetters(shuffled.words)).toEqual(sortedLetters(game.solution));
 });
 
@@ -63,4 +75,19 @@ test("the solution shows until the board changes", () => {
     expect(selected.showingSolution).toBeTrue();
     expect(tapLetter(selected, {row: 1, column: 0}).showingSolution).toBeFalse();
     expect(shuffleGame(shown).showingSolution).toBeFalse();
+});
+
+test("undoing takes back swaps and shuffles, one at a time, with their moves", () => {
+    const swapped = swap(game, {row: 0, column: 0}, {row: 1, column: 1});
+    const shuffled = shuffleGame(swapped);
+    expect(undo(shuffled)).toEqual({...swapped, lastSwap: undefined});
+    expect(undo(undo(shuffled))).toEqual({...game, lastSwap: swapped.lastSwap});
+    expect(undo(game)).toBe(game);
+});
+
+test("giving up can't be undone", () => {
+    const shown = showSolution(swap(game, {row: 0, column: 0}, {row: 1, column: 1}));
+    expect(undo(shown)).toBe(shown);
+    // but a swap after it can be
+    expect(undo(swap(shown, {row: 0, column: 0}, {row: 1, column: 0})).showingSolution).toBeTrue();
 });

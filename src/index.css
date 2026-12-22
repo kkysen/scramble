@@ -72,7 +72,7 @@ select {
 }
 
 button {
-    padding: 0 0.9rem;
+    padding: 0 0.7rem;
     cursor: pointer;
 }
 
@@ -207,7 +207,12 @@ dialog li + li {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.4rem;
+}
+
+/* so that they all fit in a row on a phone 360 pixels wide */
+.actions button {
+    padding: 0 0.55rem;
 }
 
 .options {

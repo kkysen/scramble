@@ -154,7 +154,46 @@ test("swapping the letters into words wins", async ({page}) => {
     }
     await expect(letters).toHaveText(solution);
     await expect(page.getByRole("status")).toContainText("You won in");
-    await expect(page.getByRole("button", {name: "Show Solution"})).toBeDisabled();
+    await expect(page.getByRole("button", {name: "Give Up"})).toBeDisabled();
+});
+
+test("undo takes back a swap and its move, from the button and the keyboard", async ({page}) => {
+    const letters = await openUnsolved(page);
+    const before = await letters.allInnerTexts();
+    for (const undo of [
+        () => page.getByRole("button", {name: "Undo"}).click(),
+        () => page.keyboard.press("ControlOrMeta+z"),
+    ]) {
+        await letters.nth(0).click();
+        await letters.nth(5).click();
+        await expect(letters).toHaveText(swapped(before, 0, 5));
+        await undo();
+        await expect(letters).toHaveText(before);
+        await expect(page.getByRole("status")).not.toContainText(/1 move\b/);
+    }
+});
+
+test("a game goes on after a reload, and can still be undone", async ({page}) => {
+    const letters = await openUnsolved(page);
+    const before = await letters.allInnerTexts();
+    // Swapping the two in the second row can't solve it, since the first is still T.
+    await letters.nth(1).click();
+    await letters.nth(2).click();
+    await expect(letters).toHaveText(swapped(before, 1, 2));
+    await page.reload();
+    await expect(letters).toHaveText(swapped(before, 1, 2));
+    await expect(page.getByRole("status")).toContainText(/1 move\b/);
+    await page.getByRole("button", {name: "Undo"}).click();
+    await expect(letters).toHaveText(before);
+});
+
+test("a finished game isn't resumed", async ({page}) => {
+    await openUnsolved(page);
+    await page.getByRole("button", {name: "Give Up"}).click();
+    await expect(page.getByRole("status")).toContainText("Gave up");
+    await page.reload();
+    await expect(page.getByTestId("letter")).toHaveCount(6);
+    await expect(page.getByRole("status")).not.toContainText("Gave up");
 });
 
 test("the instructions open and close", async ({page}) => {
@@ -174,7 +213,7 @@ for (const {month, date, background, color} of [
     test(`the colors of solved rows in ${month}`, async ({page}) => {
         await page.clock.setFixedTime(new Date(date));
         await openUnsolved(page);
-        await page.getByRole("button", {name: "Show Solution"}).click();
+        await page.getByRole("button", {name: "Give Up"}).click();
         await expect(page.getByTestId("letter").first()).toHaveCSS("background-color", background);
         await expect(page.getByTestId("letter").first()).toHaveCSS("color", color);
     });

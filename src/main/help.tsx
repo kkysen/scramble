@@ -13,7 +13,9 @@ export const Help: FC = () => {
                 <p>Swap letters until every row is a word. Any words in the lexicon count.</p>
                 <ul>
                     <li>Drag a letter onto another one, or tap one and then the other.</li>
-                    <li>On a keyboard, move with the arrow keys, and pick letters with Enter or Space.</li>
+                    <li>
+                        On a keyboard, move with the arrow keys, and pick letters with Enter or Space. Ctrl+Z undoes.
+                    </li>
                     <li>A row changes color once it's a word.</li>
                     <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
                 </ul>

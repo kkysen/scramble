@@ -5,10 +5,8 @@ Items marked "undecided" are proposals that still need a decision.
 
 ## 1. Gameplay
 
-- [ ] Undo.
 - [ ] Hints.
 - [ ] A timer and best scores.
-- [ ] Resume the current board after a reload.
 - [ ] Par: a target number of swaps to compare the move count to.
 - [ ] Undecided: use two word lists, a small one to pick the hidden words from,
       and a larger one to accept answers from.
@@ -37,3 +35,4 @@ All the current lexicons stay for now, with English the first to improve.
 - React stays.
 - Boards that start solved are fine.
 - Solved rows are red on green in December, for Christmas, and easier to read the rest of the year.
+- Undoing a swap takes back its move too, and giving up can't be undone.
