@@ -35,7 +35,7 @@ interface Context {
 }
 
 /** Enough for the most moves allowed. */
-const maxBodyBytes = 32 * 1024;
+const maxBodyBytes = 512 * 1024;
 
 function isAllowedOrigin(origin: string): boolean {
     return origin === "https://kkysen.github.io" || /^http:\/\/localhost(:\d+)?$/.test(origin);

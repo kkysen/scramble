@@ -58,7 +58,7 @@ export interface GameState {
 }
 
 /** Shuffle all the letters together, and deal them back out into words of the same lengths. */
-function shuffledWords(solution: readonly string[], random?: () => number): string[] {
+export function shuffledWords(solution: readonly string[], random?: () => number): string[] {
     const letters = shuffled([...solution.join("")], random);
     return solution.map(word => letters.splice(0, [...word].length).join(""));
 }

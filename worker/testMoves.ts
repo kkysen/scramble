@@ -1,6 +1,7 @@
-import {dailyGame, shuffleDaily} from "../src/main/daily";
+import {dailyGame} from "../src/main/daily";
 import type {Position} from "../src/main/letters";
 import {type GameState, isSolved, swap} from "../src/main/rules";
+import {shuffleSeeded} from "../src/main/seeded";
 import type {Move} from "../src/main/submission";
 import {dailyLexicon} from "./words";
 
@@ -25,7 +26,7 @@ export function winningMoves(day: string, numShuffles = 0): Move[] {
     let game = dailyGame(dailyLexicon, day);
     const moves: Move[] = [];
     for (let i = 0; i < numShuffles; i++) {
-        game = shuffleDaily(game, day);
+        game = shuffleSeeded(game, day);
         moves.push("shuffle");
     }
     while (!isWon(game)) {

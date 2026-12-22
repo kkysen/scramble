@@ -1,26 +1,14 @@
 import {dayNumber, describeDay} from "./day";
 import type {FinishedGame} from "./history";
 import type {Lexicon} from "./lexicon";
+import {hash} from "./random";
 import {range} from "./range";
-import {describeScore, type GameState, isSolved, type Outcome, shuffleGame, startGame} from "./rules";
+import {describeScore, type GameState, isSolved, type Outcome} from "./rules";
+import {dealSeeded} from "./seeded";
 import type {Answer} from "./solver";
 
 export const dailyLexiconName = "American English";
 export const dailySize = 5;
-
-/**
- * A 32-bit hash of `text`: FNV-1a, and then the last steps of MurmurHash3, to mix all of the bits.
- * Changing it changes every daily puzzle.
- */
-function hash(text: string): number {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < text.length; i++) {
-        h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-    }
-    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-    return (h ^ (h >>> 16)) >>> 0;
-}
 
 /**
  * The word whose hash with the seed is the lowest.
@@ -43,31 +31,18 @@ function pickWord(words: readonly string[], seed: string): string {
     return picked;
 }
 
-/** Random numbers that are the same every time for the same seed. */
-function seededRandom(seed: string): () => number {
-    let numDrawn = 0;
-    return () => hash(`${seed} ${numDrawn++}`) / 2 ** 32;
-}
-
 /** The daily puzzle of `day`, which is the same for everyone with the same lexicon. */
 export function dailyGame(lexicon: Lexicon, day: string): GameState {
     const size = Math.min(dailySize, lexicon.consecutiveLengths().length);
     const solution = range({start: 1, stop: size + 1}).map(length =>
         pickWord(lexicon.wordsOfLength(length), `${day} ${length}`),
     );
-    const deal = (attempt: number) => startGame(solution, seededRandom(`${day} start ${attempt}`));
-    let game = deal(0);
+    let game = dealSeeded(solution, day);
     // One that starts solved couldn't be played. But a tiny lexicon can have nothing else, so don't try forever.
     for (let attempt = 1; attempt < 100 && isSolved(game, word => lexicon.checkWord(word)); attempt++) {
-        game = deal(attempt);
+        game = dealSeeded(solution, day, attempt);
     }
     return game;
-}
-
-/** Shuffle a daily puzzle. Everyone's first shuffle gives the same board, and so on, so that none are luckier. */
-export function shuffleDaily(game: GameState, day: string): GameState {
-    const numShuffles = game.steps.filter(step => step.swap === undefined).length;
-    return shuffleGame(game, seededRandom(`${day} shuffle ${numShuffles}`));
 }
 
 /**

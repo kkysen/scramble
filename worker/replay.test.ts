@@ -54,7 +54,6 @@ test("rejects forged results", () => {
         "no moves": [],
         "one move short": win.slice(0, -1),
         "moves after winning": [...win, "shuffle"],
-        "won twice": [...win, first, first],
         "the wrong shuffles": ["shuffle", ...win],
         "outside of the board": [[a, {row: 5, column: 0}], ...win],
         "a negative position": [[{row: -1, column: 0}, b], ...win],

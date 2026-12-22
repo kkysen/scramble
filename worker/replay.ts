@@ -1,19 +1,20 @@
-import {dailyGame, shuffleDaily} from "../src/main/daily";
+import {dailyGame} from "../src/main/daily";
 import type {Position} from "../src/main/letters";
-import {type GameState, isSolved, type Outcome, swap} from "../src/main/rules";
+import type {GameState, Outcome} from "../src/main/rules";
+import {boardOfShuffle} from "../src/main/seeded";
 import type {Move, Submission} from "../src/main/submission";
 import {ApiError} from "./apiError";
 import {windowLength} from "./dailyWindow";
 import {dailyLexicon} from "./words";
 
-/** More could take longer than the 10 ms of CPU time that a request gets on the free plan. */
-export const maxMoves = 500;
+/** Far more than solving the largest boards takes. Reading them takes most of the CPU time, not playing them. */
+export const maxMoves = 5000;
 
 function invalid(message: string): ApiError {
     return new ApiError(400, "invalidResult", message);
 }
 
-function wrong(message: string): ApiError {
+export function wrongResult(message: string): ApiError {
     return new ApiError(422, "wrongResult", message);
 }
 
@@ -71,32 +72,48 @@ function gameOf(day: string): GameState {
     return game;
 }
 
-function applyMove(game: GameState, move: Move, day: string): GameState {
-    if (move === "shuffle") {
-        return shuffleDaily(game, day);
-    }
-    const [a, b] = move;
-    if (game.words[a.row]?.[a.column] === undefined || game.words[b.row]?.[b.column] === undefined) {
-        throw wrong("there is no letter at a position");
-    }
-    if (a.row === b.row && a.column === b.column) {
-        throw wrong("a letter can't be swapped with itself");
-    }
-    return swap(game, a, b);
+/**
+ * The board after all of the moves, or throw if any of them can't be made.
+ * The boards in between aren't checked, since going on after a win only makes the score worse.
+ */
+export function replay(
+    {solution, words}: Pick<GameState, "solution" | "words">,
+    seed: string,
+    moves: readonly Move[],
+): string[] {
+    // A shuffle doesn't depend on the board before it, so only the last one matters.
+    const lastShuffle = moves.lastIndexOf("shuffle");
+    const numShuffles = moves.filter(move => move === "shuffle").length;
+    const board = numShuffles === 0 ? words : boardOfShuffle(solution, seed, numShuffles - 1);
+    const rows = board.map(word => [...word]);
+    moves.forEach((move, i) => {
+        if (move === "shuffle") {
+            return;
+        }
+        const [a, b] = move;
+        const rowA = rows[a.row];
+        const rowB = rows[b.row];
+        const letterA = rowA?.[a.column];
+        const letterB = rowB?.[b.column];
+        if (!rowA || !rowB || letterA === undefined || letterB === undefined) {
+            throw wrongResult("there is no letter at a position");
+        }
+        if (a.row === b.row && a.column === b.column) {
+            throw wrongResult("a letter can't be swapped with itself");
+        }
+        if (i > lastShuffle) {
+            rowA[a.column] = letterB;
+            rowB[b.column] = letterA;
+        }
+    });
+    return rows.map(row => row.join(""));
 }
 
 /** Play the moves again from the start of the day's puzzle, and throw if they don't give that result. */
 export function checkSubmission(day: string, {result, moves, time}: Submission): Outcome {
-    const solved = (game: GameState) => isSolved(game, word => dailyLexicon.checkWord(word));
-    let game = gameOf(day);
-    for (const move of moves) {
-        if (solved(game)) {
-            throw wrong("the puzzle was already solved before the last move");
-        }
-        game = applyMove(game, move, day);
+    const isSolved = replay(gameOf(day), day, moves).every(word => dailyLexicon.checkWord(word));
+    if (isSolved !== (result === "won")) {
+        throw wrongResult(result === "won" ? "the moves don't solve the puzzle" : "the moves solve the puzzle");
     }
-    if (solved(game) !== (result === "won")) {
-        throw wrong(result === "won" ? "the moves don't solve the puzzle" : "the moves solve the puzzle");
-    }
-    return {result, numMoves: game.numMoves, time};
+    return {result, numMoves: moves.length, time};
 }

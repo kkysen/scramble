@@ -1,8 +1,9 @@
 import {expect, test} from "bun:test";
-import {dailyGame, describeResult, shuffleDaily, streakOf} from "./daily";
+import {dailyGame, describeResult, streakOf} from "./daily";
 import {dayNumber, dayOfNumber} from "./day";
 import type {FinishedGame} from "./history";
 import {isSolved, type Outcome, swap, undo} from "./rules";
+import {shuffleSeeded} from "./seeded";
 import {lexiconOf} from "./testLexicon";
 
 const letters = [..."abcdefghijklmnopqrst"];
@@ -63,12 +64,12 @@ test("a board that is solved however it's dealt doesn't hang", () => {
 test("everyone's first shuffle gives the same board, and their second another one", () => {
     const day = "2026-12-22";
     const game = dailyGame(lexicon, day);
-    const first = shuffleDaily(game, day);
-    const second = shuffleDaily(first, day);
+    const first = shuffleSeeded(game, day);
+    const second = shuffleSeeded(first, day);
     const swapped = swap(game, {row: 0, column: 0}, {row: 4, column: 4});
-    expect(shuffleDaily(swapped, day).words).toEqual(first.words);
+    expect(shuffleSeeded(swapped, day).words).toEqual(first.words);
     expect(new Set([game, first, second].map(({words}) => words.join())).size).toBe(3);
-    expect(shuffleDaily(undo(second), day).words).toEqual(second.words);
+    expect(shuffleSeeded(undo(second), day).words).toEqual(second.words);
 });
 
 const finished = (daily: string | undefined, result: Outcome["result"] = "won"): FinishedGame => ({

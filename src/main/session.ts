@@ -1,4 +1,4 @@
-import {dailyGame, dailySize, shuffleDaily} from "./daily";
+import {dailyGame, dailySize} from "./daily";
 import {type FinishedGame, type Stats, statsOf} from "./history";
 import type {Lexicon} from "./lexicon";
 import {
@@ -13,6 +13,7 @@ import {
     startGame,
     undo,
 } from "./rules";
+import {shuffleSeeded} from "./seeded";
 
 export interface Playing {
     readonly lexicon: Lexicon;
@@ -59,7 +60,7 @@ export function openDaily(lexicon: Lexicon, day: string, saved: GameState | unde
 }
 
 export function shuffleSession({daily}: Session, game: GameState): GameState {
-    return daily === undefined ? shuffleGame(game) : shuffleDaily(game, daily);
+    return daily === undefined ? shuffleGame(game) : shuffleSeeded(game, daily);
 }
 
 /** Start a new game, keeping the last one to go back to. */

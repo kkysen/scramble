@@ -83,7 +83,7 @@ test("errors have a status and a code", async () => {
         ["POST", "/players", {body: "{"}, 400, "invalidJson"],
         ["POST", "/players", {}, 400, "invalidJson"],
         ["POST", "/players", {body: {name: " "}}, 400, "invalidName"],
-        ["POST", "/players", {body: {name: "a".repeat(100_000)}}, 413, "bodyTooLarge"],
+        ["POST", "/players", {body: {name: "a".repeat(600 * 1024)}}, 413, "bodyTooLarge"],
         ["POST", result, {body: win}, 401, "missingSecret"],
         ["POST", result, {secret: "wrong", body: win}, 401, "unknownSecret"],
         ["POST", result, {secret, body: win, now: noon + 1e9}, 409, "dayNotOpen"],
