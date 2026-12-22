@@ -3,7 +3,8 @@ import {afterAll, afterEach, beforeEach, expect, mock, spyOn, test} from "bun:te
 import {act, StrictMode} from "react";
 import {createRoot, type Root} from "react-dom/client";
 import {lexicons} from "./lexicons";
-import {addToHistory} from "./history";
+import {addToHistory, type FinishedGame, loadHistory} from "./history";
+import {exportGames} from "./historyFile";
 import {persistIfInstalled} from "./persistence";
 import {startGame} from "./rules";
 import {saveGame} from "./savedGame";
@@ -416,4 +417,60 @@ test("in a browser, only a button asks to keep the data", async () => {
     await click(button("Keep Them"));
     expect(find(".history").textContent).toContain("Your browser will keep these");
     expect(numAsked()).toBe(1);
+});
+
+async function importFile(text: string) {
+    const input = find<HTMLInputElement>('input[type="file"]');
+    Object.defineProperty(input, "files", {value: [new File([text], "games.json")], configurable: true});
+    await act(async () => {
+        input.dispatchEvent(new Event("change", {bubbles: true}));
+    });
+}
+
+test("importing adds only the games that aren't here yet, and counts them in the stats", async () => {
+    const win = (endedAt: number, numMoves: number): FinishedGame => ({
+        endedAt,
+        lexicon: "American English",
+        outcome: {result: "won", numMoves, time: 5000},
+        solution: ["a", "at", "tea"],
+        start: ["t", "ea", "ata"],
+        end: ["a", "at", "tea"],
+    });
+    // Saved by an older version of the app, with milliseconds.
+    localStorage.setItem("scramble.history.saved", JSON.stringify([win(1234, 9)]));
+    await open();
+    expect(find(".best").textContent).toBe("Best: 9 moves and 0:05");
+    await click(button("Past games"));
+    const text = exportGames([win(1234, 9), win(5000, 4), win(5000, 4)]);
+    await importFile(text);
+    expect(find(".history").textContent).toContain("Added 1 game. 2 were already here.");
+    expect(document.querySelectorAll(".history details")).toHaveLength(2);
+    expect(find(".best").textContent).toBe("Best: 4 moves and 0:05");
+    expect(loadHistory()).toHaveLength(2);
+    await importFile(text);
+    expect(find(".history").textContent).toContain("Added 0 games. 3 were already here.");
+    await importFile("hello");
+    expect(find(".history").textContent).toContain("That isn't a file of exported games.");
+    expect(loadHistory()).toHaveLength(2);
+});
+
+test("exporting downloads every game", async () => {
+    await open();
+    await click(button("Past games"));
+    expect(button("Export").disabled).toBeTrue();
+    await click(button("Close"));
+    await click(button("Give Up"));
+    await click(button("Past games"));
+    let blob: Blob | undefined;
+    spyOn(URL, "createObjectURL").mockImplementation(value => {
+        blob = value as Blob;
+        return "blob:games";
+    });
+    let name = "";
+    spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+        name = this.download;
+    });
+    await click(button("Export"));
+    expect(name).toMatch(/^scramble-games-\d{4}-\d\d-\d\d\.json$/);
+    expect(await blob?.text()).toBe(exportGames(loadHistory()));
 });

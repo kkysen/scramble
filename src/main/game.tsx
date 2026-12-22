@@ -3,7 +3,7 @@ import {flushSync} from "react-dom";
 import {Board} from "./board";
 import {AboutPar} from "./help";
 import {describeCount} from "./describeCount";
-import {addToHistory, finishedGame, loadHistory, type Stats} from "./history";
+import {addToHistory, type FinishedGame, finishedGame, type Stats} from "./history";
 import {lexicons} from "./lexicons";
 import {
     canUndo,
@@ -138,11 +138,13 @@ const Game: FC<{
     );
 };
 
-export const Games: FC = () => {
+export const Games: FC<{
+    history: readonly FinishedGame[];
+    setHistory: (history: readonly FinishedGame[]) => void;
+}> = ({history, setHistory}) => {
     const [lexiconHandle, setLexiconHandle] = useState(() => lexicons.default());
     const [size, setSize] = useState(savedSize);
     const [session, setSession] = useState<Session | undefined>();
-    const [history, setHistory] = useState(loadHistory);
     const [failed, setFailed] = useState(false);
     const [numRetries, setNumRetries] = useState(0);
     const [stopwatch] = useState(() => new Stopwatch());

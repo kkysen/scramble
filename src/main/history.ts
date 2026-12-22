@@ -174,3 +174,19 @@ export function addToHistory(game: FinishedGame): FinishedGame[] {
     trySave(key, raw);
     return parseSaved(raw).games;
 }
+
+/** Save the games that aren't here yet, and return all of them, or nothing if the browser has no room for them. */
+export function addAllToHistory(
+    newGames: readonly FinishedGame[],
+): {readonly games: FinishedGame[]; readonly numAdded: number} | undefined {
+    const saved = parseSaved(loadRaw());
+    // Packed, since games saved by older versions of the app still have the milliseconds of when they ended.
+    const keyOf = (game: FinishedGame) => `${game.lexicon}${gameSeparator}${packGame(game)}`;
+    const known = new Set(saved.games.map(keyOf));
+    const added = new Map(newGames.map(game => [keyOf(game), game] as const).filter(([key]) => !known.has(key)));
+    const games = [...saved.games, ...added.values()].sort((a, b) => a.endedAt - b.endedAt);
+    if (added.size > 0 && !trySave(key, packSaved({...saved, games}))) {
+        return undefined;
+    }
+    return {games, numAdded: added.size};
+}

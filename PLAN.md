@@ -11,7 +11,6 @@ Items marked "undecided" are proposals that still need a decision.
       The hidden words stay familiar, and real words aren't rejected.
 - [ ] Stop printing the solution to the console.
       It is there on purpose for now.
-- [ ] Undecided: export and import past games, to back them up or move them to another device.
 
 ## 2. Daily puzzle
 
@@ -43,6 +42,8 @@ All the current lexicons stay for now, with English the first to improve.
 - The timer only runs while the game is shown, and Undo doesn't take time back.
 - Every game won or given up on is kept with its boards, in the browser only.
   The installed app asks the browser never to clear them, and otherwise only a button does.
+- Past games are exported as readable JSON, and importing adds only the ones that aren't there yet.
+  The file isn't signed, since imported games won't count for the leaderboard.
 - `scramble.js` stays as the old version, and nothing here changes it.
 - React stays.
 - Boards that start solved are fine.

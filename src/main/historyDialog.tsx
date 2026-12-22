@@ -1,5 +1,6 @@
 import {type CSSProperties, type FC, useEffect, useRef, useState} from "react";
 import {type FinishedGame, type HistoryOrder, loadHistory, sortHistory} from "./history";
+import {exportGames, importGames} from "./historyFile";
 import {displayLetter} from "./letters";
 import {isPersisted, persist} from "./persistence";
 import {describeScore} from "./rules";
@@ -91,8 +92,69 @@ const KeepGames: FC = () => {
     }
 };
 
+/** Save a file as if it were downloaded. */
+function download(name: string, text: string) {
+    const url = URL.createObjectURL(new Blob([text], {type: "application/json"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    link.click();
+    // Safari can still be reading it right after the click.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Buttons to back the games up, or move them to another device. */
+const Transfer: FC<{canExport: boolean; onImport: (games: readonly FinishedGame[]) => void}> = ({
+    canExport,
+    onImport,
+}) => {
+    const input = useRef<HTMLInputElement>(null);
+    const [message, setMessage] = useState("");
+
+    async function importFile(file: File) {
+        const imported = importGames(await file.text());
+        setMessage(imported.message);
+        if (imported.games) {
+            onImport(imported.games);
+        }
+    }
+
+    return (
+        <>
+            <div className="transfer">
+                <button
+                    disabled={!canExport}
+                    onClick={() => {
+                        const today = new Date().toISOString().slice(0, 10);
+                        download(`scramble-games-${today}.json`, exportGames(loadHistory()));
+                    }}
+                >
+                    Export
+                </button>
+                <button onClick={() => input.current?.click()}>Import</button>
+                <input
+                    ref={input}
+                    type="file"
+                    accept=".json,application/json"
+                    aria-label="File to import"
+                    hidden
+                    onChange={async ({currentTarget}) => {
+                        const file = currentTarget.files?.[0];
+                        if (file) {
+                            await importFile(file);
+                        }
+                        // So that the same file can be picked again.
+                        currentTarget.value = "";
+                    }}
+                />
+            </div>
+            <p role="status">{message}</p>
+        </>
+    );
+};
+
 /** Every finished game and its boards, behind a button. */
-export const History: FC = () => {
+export const History: FC<{onImport: (games: readonly FinishedGame[]) => void}> = ({onImport}) => {
     const dialog = useRef<HTMLDialogElement>(null);
     const [games, setGames] = useState<readonly FinishedGame[]>([]);
     const [kind, setKind] = useState(allKinds);
@@ -162,6 +224,13 @@ export const History: FC = () => {
                 {listed.length > numShown && (
                     <button onClick={() => setNumShown(numShown + pageSize)}>Show More</button>
                 )}
+                <Transfer
+                    canExport={games.length > 0}
+                    onImport={imported => {
+                        setGames([...imported].reverse());
+                        onImport(imported);
+                    }}
+                />
                 <form method="dialog">
                     <button>Close</button>
                 </form>

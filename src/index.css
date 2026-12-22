@@ -175,6 +175,13 @@ dialog li + li {
     margin-top: 0.75rem;
 }
 
+.transfer {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
 /* Close stays in reach, however many games there are. */
 .history form {
     position: sticky;

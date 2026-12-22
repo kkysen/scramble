@@ -44,7 +44,8 @@ export const Help: FC = () => {
                     </li>
                     <li>
                         The clock button shows your past games and their boards, which are kept in this browser. You can
-                        sort them by fewest moves or fastest time.
+                        sort them by fewest moves or fastest time, and export them to a file to import on another
+                        device.
                     </li>
                     <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
                 </ul>
