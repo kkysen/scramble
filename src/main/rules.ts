@@ -72,6 +72,11 @@ export function startGame(solution: readonly string[]): GameState {
     };
 }
 
+/** The board that the game started with. */
+export function firstBoard({steps, words}: GameState): readonly string[] {
+    return steps[0]?.words ?? words;
+}
+
 /** The steps to undo a change to `game`, once it's changed. */
 function withStep({steps, words, numMoves}: GameState, swap: Step["swap"]): readonly Step[] {
     return [...steps, {words, numMoves, swap}];

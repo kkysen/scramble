@@ -1,9 +1,19 @@
-import {type FC, useEffect, useState} from "react";
+import {type FC, useEffect, useMemo, useState} from "react";
 import {flushSync} from "react-dom";
 import {Board} from "./board";
 import {addToHistory, finishedGame, loadHistory, type Stats} from "./history";
 import {lexicons} from "./lexicons";
-import {canUndo, describeScore, type GameState, giveUp, isSolved, shuffleGame, swap, tapLetter} from "./rules";
+import {
+    canUndo,
+    describeScore,
+    firstBoard,
+    type GameState,
+    giveUp,
+    isSolved,
+    shuffleGame,
+    swap,
+    tapLetter,
+} from "./rules";
 import {loadGame, saveGame} from "./savedGame";
 import {savedSize, saveSize} from "./savedSize";
 import {Select} from "./select";
@@ -17,6 +27,7 @@ import {
     statusOf,
     undoSession,
 } from "./session";
+import {fewestSwaps} from "./swaps";
 import {Stopwatch} from "./time";
 import {Timer} from "./timer";
 
@@ -40,6 +51,9 @@ const Game: FC<{
     } = stats;
     const isWord = (word: string) => lexicon.checkWord(word);
     const solved = isSolved(game, isWord);
+    // It stays the same for the whole game. Other words than the hidden ones can take fewer.
+    const first = firstBoard(game);
+    const par = useMemo(() => fewestSwaps(first, solution), [first, solution]);
 
     useEffect(() => {
         console.log(solution.join("\n"));
@@ -80,6 +94,7 @@ const Game: FC<{
             </div>
             <div className="stats">
                 <Timer time={outcome?.time ?? game.time} stopwatch={outcome ? undefined : stopwatch} />
+                <span className="par">Par: {par}</span>
             </div>
             <div className="stats">
                 {best && <span className="best">Best: {describeScore(best)}</span>}

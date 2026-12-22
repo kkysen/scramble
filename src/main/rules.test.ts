@@ -2,6 +2,7 @@ import {expect, test} from "bun:test";
 import {
     canUndo,
     checkWin,
+    firstBoard,
     type GameState,
     giveUp,
     isSolved,
@@ -126,6 +127,12 @@ test("shuffling after undoing shuffles gives the same boards again, until a swap
     expect(shuffleGame(shuffleGame(undone))).toEqual(twice);
     expect(shuffleGame(twice).words).not.toEqual(twice.words);
     expect(shuffleGame(swap(undone, a, b)).words).not.toEqual(once.words);
+});
+
+test("the first board is still known, whatever happens after", () => {
+    expect(firstBoard(game)).toBe(game.words);
+    const later = giveUp(shuffleGame(swap(game, a, {row: 2, column: 1})));
+    expect(firstBoard(later)).toBe(game.words);
 });
 
 test("undoing giving up doesn't make Shuffle give the solution", () => {

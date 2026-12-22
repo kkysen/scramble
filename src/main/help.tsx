@@ -28,6 +28,10 @@ export const Help: FC = () => {
                         fastest time. Your average is of your wins, not games you gave up on. The timer stops while the
                         game is hidden.
                     </li>
+                    <li>
+                        Par is the fewest swaps to the hidden words. You can beat it by finding other words that are
+                        closer.
+                    </li>
                     <li>The clock button shows your past games and their boards, which are kept in this browser.</li>
                     <li>The lexicon is the word list. Pick another one, or another size, to start a new game.</li>
                 </ul>

@@ -135,10 +135,12 @@ afterAll(closeDom);
 test("tapping two letters swaps them and counts a move", async () => {
     await open();
     expect(board()).toBe("TEAATA");
+    expect(find(".par").textContent).toBe("Par: 3");
     await click(tiles()[0]);
     expect(tiles()[0]?.getAttribute("aria-pressed")).toBe("true");
     await click(tiles()[5]);
     expect(board()).toBe("AEAATT");
+    expect(find(".par").textContent).toBe("Par: 3");
     expect(status()).toStartWith("1 move");
 });
 

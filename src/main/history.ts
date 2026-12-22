@@ -1,4 +1,4 @@
-import {compareScores, type GameState, type Outcome} from "./rules";
+import {compareScores, firstBoard, type GameState, type Outcome} from "./rules";
 import {isBoard, isBoardOf, isCount, isObject, isOutcome} from "./savedGame";
 import {trySave} from "./storage";
 
@@ -29,7 +29,7 @@ export function finishedGame(lexicon: string, game: GameState, endedAt: number):
         lexicon,
         outcome,
         solution,
-        start: steps[0]?.words ?? words,
+        start: firstBoard(game),
         // Giving up replaced the board with the solution.
         end: outcome.result === "gaveUp" ? (steps.at(-1)?.words ?? words) : words,
     };
