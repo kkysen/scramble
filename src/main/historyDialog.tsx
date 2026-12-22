@@ -1,6 +1,7 @@
-import {type CSSProperties, type FC, useRef, useState} from "react";
+import {type CSSProperties, type FC, useEffect, useRef, useState} from "react";
 import {type FinishedGame, loadHistory} from "./history";
 import {displayLetter} from "./letters";
+import {isPersisted, persist} from "./persistence";
 import {countMoves} from "./rules";
 
 /** How many games to show at first, and how many more each time. */
@@ -47,6 +48,35 @@ const PastGame: FC<{game: FinishedGame}> = ({game: {endedAt, lexicon, outcome, s
     );
 };
 
+/** A button to ask the browser to keep the games, if it hasn't agreed to yet. */
+const KeepGames: FC = () => {
+    const [state, setState] = useState<"unknown" | "askable" | "kept" | "refused">("unknown");
+
+    useEffect(() => {
+        void isPersisted().then(persisted => {
+            if (persisted === false) {
+                setState("askable");
+            }
+        });
+    }, []);
+
+    switch (state) {
+        case "unknown":
+            return undefined;
+        case "askable":
+            return (
+                <p>
+                    Your browser can delete these if it runs low on space.{" "}
+                    <button onClick={async () => setState((await persist()) ? "kept" : "refused")}>Keep Them</button>
+                </p>
+            );
+        case "kept":
+            return <p role="status">Your browser will keep these, unless you clear them.</p>;
+        case "refused":
+            return <p role="status">Your browser didn't agree to keep these. It might if you install the game.</p>;
+    }
+};
+
 /** Every finished game and its boards, behind a button. */
 export const History: FC = () => {
     const dialog = useRef<HTMLDialogElement>(null);
@@ -75,6 +105,7 @@ export const History: FC = () => {
             </button>
             <dialog ref={dialog} className="history" aria-labelledby="history-title">
                 <h2 id="history-title">Past Games</h2>
+                {games.length > 0 && <KeepGames />}
                 {games.length === 0 && <p>Games you win or give up on show up here.</p>}
                 {games.slice(0, numShown).map((game, i) => (
                     // The list only changes while it's closed.

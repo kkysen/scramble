@@ -355,6 +355,53 @@ test("past games are kept with their boards", async ({page}) => {
     await expect(dialog).toBeHidden();
 });
 
+/** Fake whether the app is installed, and a browser that agrees to keep its data. Returns how often it's been asked. */
+async function mockPersistence(page: Page, installed: boolean): Promise<() => number> {
+    let numAsked = 0;
+    page.on("console", message => {
+        if (message.text() === "asked to persist") {
+            numAsked++;
+        }
+    });
+    await page.addInitScript(installed => {
+        const realMatchMedia = window.matchMedia.bind(window);
+        window.matchMedia = query =>
+            realMatchMedia(query.includes("display-mode") ? (installed ? "all" : "not all") : query);
+        let persisted = false;
+        // Not on `navigator.storage` itself, since WebKit can replace it.
+        StorageManager.prototype.persisted = async () => persisted;
+        StorageManager.prototype.persist = async () => {
+            console.log("asked to persist");
+            persisted = true;
+            return persisted;
+        };
+    }, installed);
+    return () => numAsked;
+}
+
+test("the installed app asks to keep its data by itself", async ({page}) => {
+    const numAsked = await mockPersistence(page, true);
+    await openUnsolved(page);
+    await expect.poll(numAsked).toBeGreaterThan(0);
+    await page.getByRole("button", {name: "Give Up"}).click();
+    await page.getByRole("button", {name: "Past games"}).click();
+    await expect(page.locator(".history details")).toHaveCount(1);
+    await expect(page.getByRole("button", {name: "Keep Them"})).toHaveCount(0);
+});
+
+test("in a browser, only a button asks to keep the data", async ({page}) => {
+    const numAsked = await mockPersistence(page, false);
+    await openUnsolved(page);
+    await page.getByRole("button", {name: "Give Up"}).click();
+    await page.getByRole("button", {name: "Past games"}).click();
+    const keep = page.getByRole("button", {name: "Keep Them"});
+    await expect(keep).toBeVisible();
+    expect(numAsked()).toBe(0);
+    await keep.click();
+    await expect(page.getByText("Your browser will keep these")).toBeVisible();
+    expect(numAsked()).toBe(1);
+});
+
 test("a win that beats the best score says so, and the best stays after a reload", async ({page}) => {
     await openUnsolved(page);
     await page.evaluate(() => {

@@ -2,6 +2,7 @@ import {StrictMode} from "react";
 import {createRoot} from "react-dom/client";
 import {App} from "./App";
 import "./index.css";
+import {persistIfInstalled} from "./main/persistence";
 
 const root = document.querySelector("#root");
 if (!root) {
@@ -12,3 +13,4 @@ createRoot(root).render(
         <App />
     </StrictMode>,
 );
+void persistIfInstalled();
