@@ -31,9 +31,11 @@ test("the last game can still be played until a new lexicon loads", async ({page
     await chooseLexicon(page, "French");
     await expect(page.getByText("Loading...")).toBeVisible();
     await expect(page.getByLabel("Size")).toBeHidden();
+    const before = await letters.allInnerTexts();
     await letters.nth(0).click();
     await letters.nth(5).click();
-    await expect(page.getByRole("status").first()).toContainText(/1 move/);
+    // Not the move count, since a board that starts solved stays won in 0 moves.
+    await expect(letters).toHaveText(before.with(0, before[5] ?? "").with(5, before[0] ?? ""));
     resolve();
     await expect(letters).toHaveCount(3);
     await expect(page.getByLabel("Size")).toHaveValue("2");
