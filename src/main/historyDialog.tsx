@@ -1,6 +1,6 @@
 import {type CSSProperties, type FC, useEffect, useRef, useState} from "react";
 import {type FinishedGame, type HistoryOrder, loadHistory, sortHistory} from "./history";
-import {exportGames, importGames} from "./historyFile";
+import {compress, exportGames, importGames} from "./historyFile";
 import {displayLetter} from "./letters";
 import {isPersisted, persist} from "./persistence";
 import {describeScore} from "./rules";
@@ -93,8 +93,8 @@ const KeepGames: FC = () => {
 };
 
 /** Save a file as if it were downloaded. */
-function download(name: string, text: string) {
-    const url = URL.createObjectURL(new Blob([text], {type: "application/json"}));
+function download(name: string, file: Blob) {
+    const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
     link.download = name;
@@ -112,7 +112,7 @@ const Transfer: FC<{canExport: boolean; onImport: (games: readonly FinishedGame[
     const [message, setMessage] = useState("");
 
     async function importFile(file: File) {
-        const imported = importGames(await file.text());
+        const imported = await importGames(file);
         setMessage(imported.message);
         if (imported.games) {
             onImport(imported.games);
@@ -124,9 +124,9 @@ const Transfer: FC<{canExport: boolean; onImport: (games: readonly FinishedGame[
             <div className="transfer">
                 <button
                     disabled={!canExport}
-                    onClick={() => {
+                    onClick={async () => {
                         const today = new Date().toISOString().slice(0, 10);
-                        download(`scramble-games-${today}.json`, exportGames(loadHistory()));
+                        download(`scramble-games-${today}.json.gz`, await compress(exportGames(loadHistory())));
                     }}
                 >
                     Export
@@ -135,7 +135,7 @@ const Transfer: FC<{canExport: boolean; onImport: (games: readonly FinishedGame[
                 <input
                     ref={input}
                     type="file"
-                    accept=".json,application/json"
+                    accept=".gz,.json,application/gzip,application/x-gzip,application/json"
                     aria-label="File to import"
                     hidden
                     onChange={async ({currentTarget}) => {

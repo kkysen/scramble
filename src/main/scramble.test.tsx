@@ -4,7 +4,7 @@ import {act, StrictMode} from "react";
 import {createRoot, type Root} from "react-dom/client";
 import {lexicons} from "./lexicons";
 import {addToHistory, type FinishedGame, loadHistory} from "./history";
-import {exportGames} from "./historyFile";
+import {compress, exportGames, readText} from "./historyFile";
 import {persistIfInstalled} from "./persistence";
 import {startGame} from "./rules";
 import {saveGame} from "./savedGame";
@@ -419,12 +419,26 @@ test("in a browser, only a button asks to keep the data", async () => {
     expect(numAsked()).toBe(1);
 });
 
-async function importFile(text: string) {
+/** Wait until `condition` holds. Compressing a file takes the browser an unknown number of steps. */
+async function until(condition: () => boolean) {
+    for (let i = 0; !condition(); i++) {
+        if (i === 100) {
+            throw new Error("it never happened");
+        }
+        await act(async () => Bun.sleep(1));
+    }
+}
+
+async function importFile(file: File) {
     const input = find<HTMLInputElement>('input[type="file"]');
-    Object.defineProperty(input, "files", {value: [new File([text], "games.json")], configurable: true});
+    Object.defineProperty(input, "files", {value: [file], configurable: true});
+    // Every import in these tests says something else than the last one.
+    const message = find(".transfer + p");
+    const before = message.textContent;
     await act(async () => {
         input.dispatchEvent(new Event("change", {bubbles: true}));
     });
+    await until(() => message.textContent !== before);
 }
 
 test("importing adds only the games that aren't here yet, and counts them in the stats", async () => {
@@ -442,14 +456,14 @@ test("importing adds only the games that aren't here yet, and counts them in the
     expect(find(".best").textContent).toBe("Best: 9 moves and 0:05");
     await click(button("Past games"));
     const text = exportGames([win(1234, 9), win(5000, 4), win(5000, 4)]);
-    await importFile(text);
+    await importFile(new File([await compress(text)], "games.json.gz"));
     expect(find(".history").textContent).toContain("Added 1 game. 2 were already here.");
     expect(document.querySelectorAll(".history details")).toHaveLength(2);
     expect(find(".best").textContent).toBe("Best: 4 moves and 0:05");
     expect(loadHistory()).toHaveLength(2);
-    await importFile(text);
+    await importFile(new File([text], "games.json"));
     expect(find(".history").textContent).toContain("Added 0 games. 3 were already here.");
-    await importFile("hello");
+    await importFile(new File(["hello"], "hello.txt"));
     expect(find(".history").textContent).toContain("That isn't a file of exported games.");
     expect(loadHistory()).toHaveLength(2);
 });
@@ -471,6 +485,7 @@ test("exporting downloads every game", async () => {
         name = this.download;
     });
     await click(button("Export"));
-    expect(name).toMatch(/^scramble-games-\d{4}-\d\d-\d\d\.json$/);
-    expect(await blob?.text()).toBe(exportGames(loadHistory()));
+    await until(() => name !== "");
+    expect(name).toMatch(/^scramble-games-\d{4}-\d\d-\d\d\.json\.gz$/);
+    expect(blob && (await readText(blob))).toBe(exportGames(loadHistory()));
 });

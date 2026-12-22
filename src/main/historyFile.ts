@@ -2,10 +2,32 @@ import {addAllToHistory, type FinishedGame, parseFinishedGame} from "./history";
 import {packGame, unpackGame} from "./historyPacking";
 import {isObject} from "./savedGame";
 
-/** A file of past games that people can read too, with one on each line. */
+/** The text of a file of past games that people can read too, with one on each line. */
 export function exportGames(games: readonly FinishedGame[]): string {
     const lines = games.map(game => JSON.stringify({...game, endedAt: new Date(game.endedAt).toISOString()}));
     return `{"games": [\n${lines.join(",\n")}\n]}\n`;
+}
+
+/** An exported file is compressed, since a game is mostly the same text as the others. */
+export async function compress(text: string): Promise<Blob> {
+    const compressed = new Response(text).body?.pipeThrough(new CompressionStream("gzip"));
+    return new Blob([await new Response(compressed).arrayBuffer()], {type: "application/gzip"});
+}
+
+/** The text of a file, whether or not it's compressed, or nothing if it's broken. */
+export async function readText(file: Blob): Promise<string | undefined> {
+    const bytes = await file.arrayBuffer();
+    const [first, second] = new Uint8Array(bytes);
+    // Some browsers decompress a download, and older versions of the app didn't compress it.
+    if (first !== 0x1f || second !== 0x8b) {
+        return new TextDecoder().decode(bytes);
+    }
+    try {
+        return await new Response(new Response(bytes).body?.pipeThrough(new DecompressionStream("gzip"))).text();
+    } catch (e) {
+        console.warn(e);
+        return undefined;
+    }
 }
 
 /** The games in an exported file, and how many of them can't be read, or nothing if it isn't such a file. */
@@ -41,8 +63,9 @@ export interface Imported {
 }
 
 /** Add the games of an exported file that aren't here yet. */
-export function importGames(text: string): Imported {
-    const file = parseExport(text);
+export async function importGames(exported: Blob): Promise<Imported> {
+    const text = await readText(exported);
+    const file = text === undefined ? undefined : parseExport(text);
     if (!file) {
         return {message: "That isn't a file of exported games."};
     }
