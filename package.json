@@ -5,6 +5,7 @@
     "type": "module",
     "description": "The Scramble Game",
     "author": "Khyber Sen",
+    "license": "MIT",
     "homepage": "https://kkysen.github.io/scramble/",
     "repository": {
         "type": "git",
