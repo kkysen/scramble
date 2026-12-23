@@ -145,6 +145,11 @@ dialog h2 {
     margin: 0;
 }
 
+/* It's only focused to open a dialog at the top. */
+dialog h2:focus-visible {
+    outline: none;
+}
+
 dialog h3 {
     margin: 1rem 0 0;
     text-align: left;

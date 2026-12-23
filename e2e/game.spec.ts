@@ -181,3 +181,11 @@ test("everything fits the width of small screens", async ({page}) => {
     await expect(letters).toHaveCount(15);
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(660);
 });
+
+test("the instructions open at the top, even when they don't fit", async ({page}) => {
+    await page.setViewportSize({width: 390, height: 600});
+    await page.goto("");
+    await page.getByRole("button", {name: "How to play"}).click();
+    await expect(page.getByRole("heading", {name: "How to Play"})).toBeInViewport({ratio: 1});
+    await expect(page.getByRole("dialog").getByRole("button", {name: "Close"})).not.toBeInViewport();
+});

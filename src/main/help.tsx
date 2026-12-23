@@ -20,14 +20,24 @@ export const AboutPar: FC = () => (
 /** The instructions, behind a button. */
 export const Help: FC = () => {
     const dialog = useRef<HTMLDialogElement>(null);
+    const title = useRef<HTMLHeadingElement>(null);
+
+    /** Open it at the top. By default, it focuses Close, and scrolls down to it. */
+    function open() {
+        dialog.current?.showModal();
+        title.current?.focus({preventScroll: true});
+        dialog.current?.scrollTo(0, 0);
+    }
 
     return (
         <>
-            <button className="round" aria-label="How to play" onClick={() => dialog.current?.showModal()}>
+            <button className="round" aria-label="How to play" onClick={open}>
                 ?
             </button>
             <dialog ref={dialog} aria-labelledby="help-title">
-                <h2 id="help-title">How to Play</h2>
+                <h2 ref={title} id="help-title" tabIndex={-1}>
+                    How to Play
+                </h2>
                 <p>Swap letters to make a word in each row. You can use any words in the lexicon.</p>
                 <ul>
                     <li>To swap 2 letters, drag one onto the other, or tap one and then the other.</li>
