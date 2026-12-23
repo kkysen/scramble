@@ -1,4 +1,5 @@
 import {type CSSProperties, type FC, useEffect, useRef, useState} from "react";
+import {ClockIcon} from "./clockIcon";
 import {describeDay} from "./day";
 import {type FinishedGame, type HistoryOrder, loadHistory, sortHistory} from "./history";
 import {compress, exportGames, importGames} from "./historyFile";
@@ -196,15 +197,7 @@ export const History: FC<{onImport: (games: readonly FinishedGame[]) => void}> =
                     dialog.current?.showModal();
                 }}
             >
-                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                    <path
-                        d="M12 7v5l3.5 2M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                    />
-                </svg>
+                <ClockIcon size={22} />
             </button>
             <dialog ref={dialog} className="history" aria-labelledby="history-title">
                 <h2 id="history-title">Past Games</h2>

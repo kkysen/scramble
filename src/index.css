@@ -95,6 +95,32 @@ button:disabled {
     font-weight: bold;
 }
 
+/* the name of a button, or a key, in text about it */
+.button-name,
+kbd {
+    padding: 0.05em 0.4em;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background-color: var(--control);
+    font: inherit;
+    font-size: 0.875em;
+    white-space: nowrap;
+}
+
+/* or keys look like buttons to tap */
+kbd {
+    border-bottom-width: 3px;
+}
+
+.button-name svg {
+    vertical-align: -0.15em;
+}
+
+/* or the hidden name is placed outside the dialog */
+.button-name:has(.visually-hidden) {
+    position: relative;
+}
+
 dialog,
 [popover] {
     box-sizing: border-box;
