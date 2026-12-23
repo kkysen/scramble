@@ -1,6 +1,6 @@
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {mkdir, readdir, readFile, writeFile} from "node:fs/promises";
+import {cp, mkdir, readdir, readFile, writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import react from "@vitejs/plugin-react";
 import {defineConfig, type Plugin} from "vite";
@@ -45,7 +45,7 @@ async function versionIcons(outDir: string) {
 }
 
 /**
- * Pack the lexicons for `src/main/lexicons.ts` to download.
+ * Pack the lexicons for `src/main/lexicons.ts` to download, and deploy their licenses along with them.
  */
 function packLexicons(): Plugin {
     let root = "";
@@ -87,6 +87,9 @@ function packLexicons(): Plugin {
             // One at a time, since the biggest ones take a lot of memory.
             for (const name of Object.keys(lexiconIndex)) {
                 await writeFile(join(dir, `${name}.txt`), await pack(name));
+            }
+            for (const path of ["lexicons/README.md", "lexicons/licenses"]) {
+                await cp(join(root, path), join(outDir, path), {recursive: true});
             }
         },
     };

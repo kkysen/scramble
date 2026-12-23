@@ -27,7 +27,7 @@ export function winningMoves(day: string, numShuffles = 0): Move[] {
     return movesToWin(dailyGame(dailyLexicon, day), day, numShuffles);
 }
 
-/** The same for a game of free play in American English. */
+/** The same for a game of free play in English. */
 export function winningMovesOf({solution, seed}: DealtGame, numShuffles = 0): Move[] {
     return movesToWin(dealSeeded(solution, seed), seed, numShuffles);
 }

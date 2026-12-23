@@ -23,3 +23,6 @@
 
 # lexicons split into files for the Worker
 /worker/lexicons
+
+# built by `bun run lexicons`
+/lexicons/*.txt

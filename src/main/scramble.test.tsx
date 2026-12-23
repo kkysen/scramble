@@ -122,10 +122,10 @@ beforeEach(() => {
     spyOn(performance, "now").mockImplementation(() => now);
     localStorage.clear();
     saveMode("free");
-    lexicons.tryUpdateDefault(lexicons.tryGet("American English"));
+    lexicons.tryUpdateDefault(lexicons.tryGet("English"));
     // Go on with a game that has just started, so that the board is known.
     const game = {...startGame(["a", "at", "tea"]), words: ["t", "ea", "ata"]};
-    saveGame(lexiconOf(["a", "at", "tea"], "American English"), game);
+    saveGame(lexiconOf(["a", "at", "tea"], "English"), game);
     // The app logs the solution, and the failures that these tests cause.
     spyOn(console, "log").mockImplementation(() => {});
     spyOn(console, "error").mockImplementation(() => {});
@@ -229,7 +229,7 @@ test("past games can be sorted, and shown for only one lexicon and size", async 
     const add = (endedAt: number, numMoves: number, time: number, solution: readonly string[]) =>
         addToHistory({
             endedAt,
-            lexicon: "American English",
+            lexicon: "English",
             outcome: {result: "won", numMoves, time},
             solution,
             start: solution,
@@ -245,7 +245,7 @@ test("past games can be sorted, and shown for only one lexicon and size", async 
     expect(listed()).toEqual(["1 move", "4 moves", "9 moves"]);
     await choose("Order", "time");
     expect(listed()).toEqual(["9 moves", "1 move", "4 moves"]);
-    await choose("Games", "American English, size 3");
+    await choose("Games", "English, size 3");
     expect(listed()).toEqual(["9 moves", "4 moves"]);
     await choose("Order", "moves");
     expect(listed()).toEqual(["4 moves", "9 moves"]);
@@ -303,7 +303,7 @@ test("giving up shows the solution, and keeps the board it was given up on", asy
 });
 
 test("undo goes back to the previous game, along with its size and lexicon", async () => {
-    serveLexicon("British English", ["i", "in", "tin"]);
+    serveLexicon("Swedish (Svenska)", ["i", "in", "tin"]);
     await open();
     await swap(1, 2);
     const before = board();
@@ -318,15 +318,15 @@ test("undo goes back to the previous game, along with its size and lexicon", asy
     expect(board()).toBe(before);
     expect(select("Size")?.value).toBe("3");
 
-    await choose("Lexicon", "British English");
+    await choose("Lexicon", "Swedish (Svenska)");
     expect(board()).toContain("I");
     await click(button("Undo"));
-    expect(select("Lexicon")?.value).toBe("American English");
+    expect(select("Lexicon")?.value).toBe("English");
     expect(select("Size")?.value).toBe("3");
     expect(board()).toBe(before);
     expect(button("Undo").disabled).toBeTrue();
     await reopen();
-    expect(select("Lexicon")?.value).toBe("American English");
+    expect(select("Lexicon")?.value).toBe("English");
     expect(board()).toBe(before);
 });
 
@@ -449,7 +449,7 @@ async function importFile(file: File) {
 test("importing adds only the games that aren't here yet, and counts them in the stats", async () => {
     const win = (endedAt: number, numMoves: number): FinishedGame => ({
         endedAt,
-        lexicon: "American English",
+        lexicon: "English",
         outcome: {result: "won", numMoves, time: 5000},
         solution: ["a", "at", "tea"],
         start: ["t", "ea", "ata"],
@@ -496,7 +496,7 @@ test("exporting downloads every game", async () => {
 });
 
 /** The app's own lexicon for daily puzzles, as `testDom.ts` serves it. */
-const dailyLexicon = lexiconOf(["a", "at", "tea"], "American English");
+const dailyLexicon = lexiconOf(["a", "at", "tea"], "English");
 
 function dailyBoard(day: string): string {
     return dailyGame(dailyLexicon, day).words.join("").toUpperCase();

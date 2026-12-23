@@ -8,7 +8,7 @@ const files = splitLexicon(lexiconIndex[dailyLexiconName].hash, dailyLexicon.con
     dailyLexicon.wordsOfLength(length),
 );
 
-/** Only the files of American English. */
+/** Only the files of English. */
 export const testAssets: Assets = {
     async fetch(url) {
         const text = files.get(new URL(url).pathname);

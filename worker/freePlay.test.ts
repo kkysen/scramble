@@ -9,7 +9,7 @@ import {winningMoves, winningMovesOf} from "./testMoves";
 import {dailyLexicon} from "./words";
 
 const allow = {limit: async () => ({success: true})};
-const kind = {lexicon: "American English", size: 4};
+const kind = {lexicon: "English", size: 4};
 const day = "2026-12-22";
 const noon = Date.parse("2026-12-22T12:00:00Z");
 
@@ -54,7 +54,7 @@ function finish(env: Bindings, secret: string, game: DealtGame, numShuffles?: nu
 }
 
 async function standings(env: Bindings, order: StandingsOrder, secret?: string, path?: string): Promise<Standings> {
-    const query = path ?? "free?lexicon=American%20English&size=4&";
+    const query = path ?? "free?lexicon=English&size=4&";
     const {status, json} = await send(env, "GET", `/standings/${query}order=${order}`, secret);
     expect(status).toBe(200);
     return json;

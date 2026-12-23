@@ -29,7 +29,7 @@ export function serveLexicon(name: string, answer: Answer) {
     answers.set(name, answer);
 }
 
-serveLexicon("American English", ["a", "at", "tea"]);
+serveLexicon("English", ["a", "at", "tea"]);
 
 type Api = (request: Request) => Promise<Response>;
 

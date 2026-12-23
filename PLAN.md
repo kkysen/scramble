@@ -5,23 +5,21 @@ Items marked "undecided" are proposals that still need a decision.
 
 ## 1. Gameplay
 
-- [ ] Undecided: use two word lists, a small one to pick the hidden words from,
-      and a larger one to accept answers from.
-      The hidden words stay familiar, and real words aren't rejected.
 - [ ] Stop printing the solution to the console.
       It is there on purpose for now.
 
 ## 2. Lexicons
 
-All the current lexicons stay for now, with English the first to improve.
-
-- [ ] Undecided: which languages and English variants to keep.
+- [ ] Undecided: which languages to keep.
 - [ ] Undecided: drop very long words, which only matter for huge boards.
 
 ## Decided
 
 - No hints.
-- There is one daily puzzle, of size 5 in American English, the same for everyone, which changes at each player's midnight.
+- Each language has one lexicon, which is as complete as possible, and which the hidden words come from too.
+  There are usually enough solutions that no one has to guess an obscure one.
+- There is only one English, which takes both American and British spellings.
+- There is one daily puzzle, of size 5 in English, the same for everyone, which changes at each player's midnight.
   Each day opens on it, and then on whichever of it and free play was last chosen that day.
 - Every browser works the daily puzzle out from the date, so there is nothing to generate ahead of time.
   Its words are picked so that changing a few words of the lexicon rarely changes it,

@@ -7,7 +7,7 @@ import {describeScore, type GameState, isSolved, type Outcome} from "./rules";
 import {dealSeeded} from "./seeded";
 import type {Answer} from "./solver";
 
-export const dailyLexiconName = "American English";
+export const dailyLexiconName = "English";
 export const dailySize = 5;
 
 /**

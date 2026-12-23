@@ -43,7 +43,7 @@ async function center(locator: Locator): Promise<{x: number; y: number}> {
 
 test.beforeEach(async ({page}) => {
     await seedRandom(page);
-    await mockLexicon(page, "American English", ["a", "at", "tea"]);
+    await mockLexicon(page, "English", ["a", "at", "tea"]);
 });
 
 test("dragging a letter onto another swaps them, and isn't a tap", async ({page}) => {
@@ -150,7 +150,7 @@ test("a whole game, by mouse and keyboard, across reloads", async ({page}) => {
 });
 
 test("everything fits the width of small screens", async ({page}) => {
-    await page.unroute("**/lexicons/packed/American%20English.txt*");
+    await page.unroute("**/lexicons/packed/English.txt*");
     async function expectToFit() {
         for (const {width, height} of [
             {width: 320, height: 568},

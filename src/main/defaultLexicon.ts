@@ -4,16 +4,15 @@ type LexiconName = keyof LexiconIndex;
 
 /** The default lexicon for each lowercase BCP 47 language tag. */
 const lexiconsByLanguage: ReadonlyMap<string, LexiconName> = new Map<string, LexiconName>([
-    ["en-gb", "British English"],
-    ["en-ca", "Canadian English"],
     ["pt-br", "Brazilian"],
     ["pt-pt", "Portuguese"],
     ["de-ch", "Swiss"],
 
+    ["bg", "Bulgarian"],
     ["ca", "Catala (Catalan)"],
     ["da", "Danish (Dansk)"],
-    ["de", "Ngerman"],
-    ["en", "American English"],
+    ["de", "German"],
+    ["en", "English"],
     ["es", "Spanish"],
     ["fo", "Faroese (Foeroyskt)"],
     ["fr", "French"],
@@ -37,5 +36,5 @@ export function defaultLexiconName(languages: readonly string[]): LexiconName {
             return name;
         }
     }
-    return "American English";
+    return "English";
 }

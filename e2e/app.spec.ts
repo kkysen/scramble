@@ -104,9 +104,7 @@ test("a saved lexicon isn't downloaded again", async ({page, site}) => {
     await open(page, site);
     await page.reload();
     await expect(page.getByLabel("Size")).toBeVisible();
-    expect(site.requests.filter(path => path.startsWith("lexicons/"))).toEqual([
-        "lexicons/packed/American English.txt",
-    ]);
+    expect(site.requests.filter(path => path.startsWith("lexicons/"))).toEqual(["lexicons/packed/English.txt"]);
 });
 
 test("an app left open finds a new version when it's shown again, and a tap reloads to it", async ({page, site}) => {

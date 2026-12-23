@@ -15,58 +15,10 @@ script name *args:
 # Run after editing `public/favicon.svg`.
 renderIcons: (script "renderIcons")
 
-indexLexicons: (script "indexLexicons")
+# Build the lexicons that are missing, and check that they're the same as everyone's.
+buildLexicons:
+    bun ./scripts/buildLexicons.ts
 
-addLexicon name path: (script "addLexicon" name path)
-
-addLexicons *paths: (script "addLexicons" paths)
-
-addAptLexicon fileName: (addLexicons "/usr/share/dict/" + fileName)
-
-addAptLexicons: (addAptLexicon "*")
-
-echoInstallAptLexicons:
-    just aptLexiconPackages | skipJustPrelude | map echo apt install
-
-installAptLexicons:
-    just echoInstallAptLexicons | sudo "${SHELL}"
-
-# from https://packages.debian.org/sid/wordlist
-aptLexiconPackages:
-    #!/usr/bin/env cat
-    miscfiles
-    wamerican
-    wamerican-huge
-    wamerican-insane
-    wamerican-large
-    wamerican-small
-    wbrazilian
-    wbritish
-    wbritish-huge
-    wbritish-insane
-    wbritish-large
-    wbritish-small
-    wbulgarian
-    wcanadian
-    wcanadian-huge
-    wcanadian-insane
-    wcanadian-large
-    wcanadian-small
-    wcatalan
-    wdanish
-    wdutch
-    wesperanto
-    wfaroese
-    wfrench
-    wgalician-minimos
-    wgerman-medical
-    witalian
-    wngerman
-    wnorwegian
-    wogerman
-    wpolish
-    wportuguese
-    wspanish
-    wswedish
-    wswiss
-    wukrainian
+# Build all the lexicons again, after editing `scripts/buildLexicons.ts`.
+updateLexicons:
+    bun ./scripts/buildLexicons.ts --update

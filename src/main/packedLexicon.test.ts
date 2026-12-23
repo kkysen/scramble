@@ -23,7 +23,7 @@ test("unsorted and repeated words keep their order", () => {
 });
 
 test("the lexicon of the daily puzzle keeps the order of its words", () => {
-    const path = new URL("../../lexicons/American English.txt", import.meta.url);
+    const path = new URL("../../lexicons/English.txt", import.meta.url);
     const words = readFileSync(path, "utf8").split("\n");
     const original = lexiconOf(words);
     const unpacked = lexiconOf(unpackWords(packWords(words)));

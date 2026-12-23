@@ -9,14 +9,17 @@ It is built with [Bun](https://bun.com), [Vite](https://vite.dev), [React](https
 
 ## Development
 
-Install [Bun](https://bun.com/docs/installation) 1.5 or later, then the dependencies:
+Install [Bun](https://bun.com/docs/installation) 1.5 or later, then the dependencies,
+and build the lexicons, which takes a minute or two:
 
 ```sh
 bun install
+bun run lexicons
 ```
 
 | Command             | What it does                                       |
 | ------------------- | -------------------------------------------------- |
+| `bun run lexicons`  | Build the lexicons that are missing or out of date |
 | `bun run dev`       | Serve the app locally, and reload it on every edit |
 | `bun run build`     | Build the app for production into `dist/`          |
 | `bun run preview`   | Serve the production build in `dist/`              |
@@ -70,10 +73,14 @@ bunx wrangler deploy --config worker/wrangler.jsonc
 The lexicons are the word lists in `lexicons/`.
 The app downloads packed copies of them, which `vite.config.ts` makes with `src/main/packedLexicon.ts`,
 and which are over 3 times smaller once compressed.
-These [`just`](https://just.systems) recipes manage them:
+They aren't committed, since `scripts/buildLexicons.ts` can always build the same ones:
+it downloads exact versions of their sources, and checks the lexicons against the hashes in `src/main/lexiconIndex.ts`.
+Run `bun run lexicons` again after pulling a change to them.
 
-- `just addLexicon <name> <path>` adds the word list at `<path>` as the lexicon `<name>`.
-- `just addAptLexicons` adds every word list in `/usr/share/dict/`.
-  `just installAptLexicons` installs those word lists on Debian and Ubuntu.
-- `just indexLexicons` regenerates `src/main/lexiconIndex.ts`.
-  Run it after adding or changing a lexicon, or saved copies of the old one stay in use.
+To add a lexicon, or to use a newer version of a source, edit `scripts/buildLexicons.ts`,
+and then run `just updateLexicons`, which builds them all and saves their new hashes.
+
+## License
+
+The code is under the [MIT License](LICENSE).
+The lexicons aren't: each is under the license of its source, listed in [`lexicons/README.md`](lexicons/README.md).

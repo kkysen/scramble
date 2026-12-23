@@ -20,6 +20,13 @@ jobs:
               with:
                   bun-version: latest
             - run: bun install --frozen-lockfile
+            # Building the lexicons takes a while, so only do it when they change.
+            - &lexiconCache
+              uses: actions/cache@v6
+              with:
+                  path: lexicons/*.txt
+                  key: lexicons-${{ hashFiles('scripts/**', 'src/main/lexiconIndex.ts') }}
+            - run: bun run lexicons
             - run: bun check --build
             - run: bun lint --max-warnings 0
             - run: bun fmt --check
@@ -49,6 +56,8 @@ jobs:
               with:
                   bun-version: latest
             - run: bun install --frozen-lockfile
+            - *lexiconCache
+            - run: bun run lexicons
             - run: bunx wrangler d1 migrations apply scramble --remote --config worker/wrangler.jsonc
               env: &cloudflare
                   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

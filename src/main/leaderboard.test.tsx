@@ -14,7 +14,7 @@ import {keepResult, loadPlayer, sendResults} from "./leaderboard";
 import {Scramble} from "./scramble";
 
 // These run the real Worker on a real database, so its lexicon has to be the real one too.
-const lexicon = readFileSync(new URL("../../lexicons/American English.txt", import.meta.url), "utf8");
+const lexicon = readFileSync(new URL("../../lexicons/English.txt", import.meta.url), "utf8");
 
 const day = "2026-12-22";
 const allow = {limit: async () => ({success: true})};
@@ -91,7 +91,7 @@ beforeEach(() => {
     requests = [];
     localStorage.clear();
     setSystemTime(new Date(2026, 11, 22, 12));
-    serveLexicon("American English", lexicon.split("\n"));
+    serveLexicon("English", lexicon.split("\n"));
     serveApi("https://scramble.khyber-sen.workers.dev", async request => {
         requests.push(`${request.method} ${new URL(request.url).pathname}`);
         if (!isOnline) {
