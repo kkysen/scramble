@@ -55,8 +55,9 @@ export const Help: FC = () => {
                         the same board.
                     </li>
                     <li>
-                        <ButtonName>Reset</ButtonName> starts over from the same initial board with 0 moves, but the
-                        timer keeps going. If you've already finished the game, your score stays the same.
+                        <ButtonName>Reset</ButtonName> goes back to the initial board, and <ButtonName>Undo</ButtonName>{" "}
+                        takes that back. The moves you've made still count, and the timer keeps going. If you've already
+                        finished the game, your score stays the same.
                     </li>
                     <li>
                         Once the game's over, you can use <ButtonName>Undo</ButtonName> to go back through the whole

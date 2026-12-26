@@ -38,6 +38,20 @@ test("accepts wins, with and without shuffles", () => {
     expect(checkSubmission(day, {result: "won", time, moves: shuffled}).numMoves).toBe(shuffled.length);
 });
 
+test("moves before a reset still count", () => {
+    for (const before of [win.slice(0, -1), winningMoves(day, 2).slice(0, -1)]) {
+        const moves: Move[] = [...before, "reset", ...win];
+        expect(checkSubmission(day, {result: "won", time, moves}).numMoves).toBe(before.length + win.length);
+    }
+    // It's back to the first board, not the shuffled one.
+    const [a, b] = [winningMoves(day, 1), winningMoves(day, 1).slice(1)];
+    expect(codeOf(() => checkSubmission(day, {result: "won", time, moves: [...a, "reset", ...b]}))).toBe("wrongResult");
+    // Shuffles before it still count towards which one is next.
+    const second = winningMoves(day, 2);
+    const moves: Move[] = ["shuffle", "reset", ...second.slice(1)];
+    expect(checkSubmission(day, {result: "won", time, moves}).numMoves).toBe(second.length);
+});
+
 test("accepts giving up, even right away", () => {
     const moves = win.slice(0, -1);
     expect(checkSubmission(day, {result: "gaveUp", time, moves}).numMoves).toBe(moves.length);
@@ -46,7 +60,7 @@ test("accepts giving up, even right away", () => {
 
 test("rejects forged results", () => {
     const [first] = win;
-    if (!first || first === "shuffle") {
+    if (!first || typeof first === "string") {
         throw new Error("the first move should be a swap");
     }
     const [a, b] = first;

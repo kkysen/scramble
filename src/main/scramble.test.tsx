@@ -251,27 +251,27 @@ test("past games can be sorted, and shown for only one lexicon and size", async 
     expect(listed()).toEqual(["4 moves", "9 moves"]);
 });
 
-test("reset starts over from the same board, and keeps the score of a win", async () => {
+test("reset goes back to the first board, but the moves still count, and a win keeps its score", async () => {
     await open();
     expect(button("Reset").disabled).toBeTrue();
     await swap(0, 5);
     now += 2000;
     await click(button("Reset"));
     expect(board()).toBe("TEAATA");
-    expect(status()).toStartWith("Swap letters");
+    expect(status()).toStartWith("1 move");
     expect(find('[role="timer"]').textContent).toBe("0:02");
     await click(button("Undo"));
-    expect(status()).toStartWith("1 move");
+    expect(board()).toBe("AEAATT");
     await click(button("Reset"));
 
     await solve("AATTEA");
-    expect(status()).toBe("You won in 3 moves and 0:02!");
+    expect(status()).toBe("You won in 4 moves and 0:02!");
     await click(button("Reset"));
     expect(board()).toBe("TEAATA");
     await swap(0, 5);
     await solve("AATTEA");
     expect(document.querySelectorAll(".board.won")).toHaveLength(1);
-    expect(status()).toBe("You won in 3 moves and 0:02!");
+    expect(status()).toBe("You won in 4 moves and 0:02!");
     expect(loadHistory()).toHaveLength(1);
 });
 

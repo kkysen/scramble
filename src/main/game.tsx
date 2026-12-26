@@ -10,7 +10,18 @@ import type {Lexicon} from "./lexicon";
 import {lexicons} from "./lexicons";
 import {LoadFailed} from "./loadFailed";
 import {beginRanked, nextRanked} from "./rankedGames";
-import {canUndo, describeScore, firstBoard, type GameState, giveUp, isSolved, swap, tapLetter} from "./rules";
+import {
+    canReset,
+    canUndo,
+    describeScore,
+    firstBoard,
+    type GameState,
+    giveUp,
+    isSolved,
+    reset,
+    swap,
+    tapLetter,
+} from "./rules";
 import {loadGame, saveSession} from "./savedGame";
 import {savedSize, saveSize} from "./savedSize";
 import {Select} from "./select";
@@ -55,8 +66,7 @@ export const Game: FC<{
     /** A daily puzzle has no next one until tomorrow. */
     startNew: (() => void) | undefined;
     onUndo: (() => void) | undefined;
-    onReset: () => void;
-}> = ({session, shown, stats, streak = 0, stopwatch, play, startNew, onUndo, onReset}) => {
+}> = ({session, shown, stats, streak = 0, stopwatch, play, startNew, onUndo}) => {
     const {lexicon, game, daily} = session;
     const {solution, words, outcome} = game;
     const {
@@ -146,7 +156,7 @@ export const Game: FC<{
                 <button disabled={!onUndo} onClick={onUndo}>
                     Undo
                 </button>
-                <button disabled={game.steps.length === 0} onClick={onReset}>
+                <button disabled={!canReset(game)} onClick={() => play(reset)}>
                     Reset
                 </button>
                 <button onClick={() => play(game => shuffleSession(session, game))}>Shuffle</button>
@@ -173,7 +183,7 @@ export const Games: FC<{
     const [size, setSize] = useState(savedSize);
     const [failed, setFailed] = useState(false);
     const [numRetries, setNumRetries] = useState(0);
-    const {session, setSession, stopwatch, play, undo, reset} = useSession(setHistory);
+    const {session, setSession, stopwatch, play, undo} = useSession(setHistory);
 
     // The last game can still be played while a newly chosen lexicon loads.
     const loading = session?.lexicon.handle !== lexiconHandle;
@@ -257,7 +267,6 @@ export const Games: FC<{
                         setSession(startNext(current, lexicon, size, nextDealt(lexicon, size)));
                     }}
                     onUndo={undoSession(session) && (() => undoLast(session))}
-                    onReset={() => reset(session)}
                 />
             )}
             {loading && !failed && <div role="status">Loading...</div>}

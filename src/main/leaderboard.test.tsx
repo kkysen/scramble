@@ -65,7 +65,7 @@ async function win(moves: readonly Move[] = winningMoves(day)) {
         return found;
     };
     for (const move of moves) {
-        if (move !== "shuffle") {
+        if (typeof move !== "string") {
             await act(async () => tile(move[0]).click());
             await click(tile(move[1]));
         }
@@ -151,6 +151,19 @@ test("a win asks to join, and joining from there ranks it", async () => {
     await enterName("Khyber", "Join");
     expect(isAsked()).toBeFalse();
     expect(opened()?.querySelector("tbody tr")?.textContent).toStartWith("1Khyber (you)");
+});
+
+test("a win after a reset is ranked with all of its moves", async () => {
+    await open();
+    await click(button("Leaderboard"));
+    await enterName("Khyber", "Join");
+    await click(button("Close"));
+    await click(button("Shuffle"));
+    await click(button("Reset"));
+    await win();
+    await click(button("Leaderboard"));
+    const cells = [...document.querySelectorAll(".leaderboard tbody td")].map(e => e.textContent);
+    expect(cells[2]).toBe(`${winningMoves(day).length + 1}`);
 });
 
 test("saying no to joining is remembered, and giving up doesn't ask", async () => {

@@ -6,7 +6,7 @@ import {type BoardKind, type DealtGame, minRankedSize} from "../src/main/standin
 import type {Submission} from "../src/main/submission";
 import {ApiError} from "./apiError";
 import {fileOf, indexPath, type LexiconFiles, wordsPath} from "./lexiconFiles";
-import {replay, wrongResult} from "./replay";
+import {countedMoves, replay, wrongResult} from "./replay";
 import {maxDealtAhead} from "./standings";
 
 /** The files stored along with the Worker. */
@@ -119,9 +119,10 @@ export async function checkGame(
     {seed, solution}: DealtGame,
     {result, moves, time}: Submission,
 ): Promise<Outcome> {
+    const numMoves = countedMoves(moves);
     const board = replay(dealSeeded(solution, seed), seed, moves);
     if (result === "won") {
-        if (moves.length === 0) {
+        if (numMoves === 0) {
             throw wrongResult("the game wasn't played");
         }
         const found = await Promise.all(board.map(word => words.has(word)));
@@ -129,5 +130,5 @@ export async function checkGame(
             throw wrongResult("the moves don't solve the puzzle");
         }
     }
-    return {result, numMoves: moves.length, time};
+    return {result, numMoves, time};
 }

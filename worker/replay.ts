@@ -34,11 +34,11 @@ function parsePosition(value: unknown): Position {
 }
 
 function parseMove(value: unknown): Move {
-    if (value === "shuffle") {
+    if (value === "shuffle" || value === "reset") {
         return value;
     }
     if (!Array.isArray(value) || value.length !== 2) {
-        throw invalid('a move must be two positions, or "shuffle"');
+        throw invalid('a move must be two positions, "shuffle", or "reset"');
     }
     return [parsePosition(value[0]), parsePosition(value[1])];
 }
@@ -58,6 +58,11 @@ export function parseSubmission(value: unknown): Submission {
         throw invalid(`\`moves\` must be a list of at most ${maxMoves} moves`);
     }
     return {result, time, moves: moves.map(parseMove)};
+}
+
+/** How many of the moves count. Resetting doesn't, but the moves before it still do. */
+export function countedMoves(moves: readonly Move[]): number {
+    return moves.filter(move => move !== "reset").length;
 }
 
 /** The games of the few days open since the Worker started, since finding their words is the slowest part. */
@@ -81,13 +86,14 @@ export function replay(
     seed: string,
     moves: readonly Move[],
 ): string[] {
-    // A shuffle doesn't depend on the board before it, so only the last one matters.
+    // Neither a shuffle nor a reset depends on the board before it, so only the last one matters.
     const lastShuffle = moves.lastIndexOf("shuffle");
+    const lastReset = moves.lastIndexOf("reset");
     const numShuffles = moves.filter(move => move === "shuffle").length;
-    const board = numShuffles === 0 ? words : boardOfShuffle(solution, seed, numShuffles - 1);
+    const board = lastReset >= lastShuffle ? words : boardOfShuffle(solution, seed, numShuffles - 1);
     const rows = board.map(word => [...word]);
     moves.forEach((move, i) => {
-        if (move === "shuffle") {
+        if (move === "shuffle" || move === "reset") {
             return;
         }
         const [a, b] = move;
@@ -101,7 +107,7 @@ export function replay(
         if (a.row === b.row && a.column === b.column) {
             throw wrongResult("a letter can't be swapped with itself");
         }
-        if (i > lastShuffle) {
+        if (i > lastShuffle && i > lastReset) {
             rowA[a.column] = letterB;
             rowB[b.column] = letterA;
         }
@@ -115,5 +121,5 @@ export function checkSubmission(day: string, {result, moves, time}: Submission):
     if (isSolved !== (result === "won")) {
         throw wrongResult(result === "won" ? "the moves don't solve the puzzle" : "the moves solve the puzzle");
     }
-    return {result, numMoves: moves.length, time};
+    return {result, numMoves: countedMoves(moves), time};
 }

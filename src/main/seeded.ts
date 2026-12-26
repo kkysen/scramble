@@ -18,6 +18,6 @@ export function boardOfShuffle(solution: readonly string[], seed: string, numShu
 
 /** Shuffle a board. The first shuffle always gives the same board for the same seed, and so on, so none are luckier. */
 export function shuffleSeeded(game: GameState, seed: string): GameState {
-    const numShuffles = game.steps.filter(step => step.swap === undefined).length;
+    const numShuffles = game.steps.filter(step => step.swap === undefined && !step.isReset).length;
     return shuffleGame(game, shuffleRandom(seed, numShuffles));
 }

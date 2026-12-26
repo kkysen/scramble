@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {giveUp, shuffleGame, startGame, swap, tapLetter, undo} from "./rules";
+import {giveUp, reset, shuffleGame, startGame, swap, tapLetter, undo} from "./rules";
 import {parseGame} from "./savedGame";
 
 const started = startGame(["a", "at", "tea"]);
@@ -14,6 +14,10 @@ test("a saved game is the same, but for the selection and the last swap", () => 
     const swapped = swap(game, {row: 1, column: 0}, {row: 2, column: 2});
     const selected = tapLetter(swapped, {row: 0, column: 0});
     expect(parseGame(reload(selected))).toEqual({...swapped, lastSwap: undefined});
+});
+
+test("resets are kept", () => {
+    expect(parseGame(reload(reset(game)))).toEqual(reset(game));
 });
 
 test("undone shuffles are kept", () => {

@@ -7,8 +7,9 @@ import {formatTime, wholeSeconds} from "./time";
 export interface Step {
     readonly words: readonly string[];
     readonly numMoves: number;
-    /** The swap that changed it, or nothing if it was shuffled. */
+    /** The swap that changed it, or nothing if it was shuffled or reset. */
     readonly swap: readonly [Position, Position] | undefined;
+    readonly isReset?: true;
 }
 
 /** How a game ended, and the score it ended with. */
@@ -103,7 +104,7 @@ export function swap(game: GameState, a: Position, b: Position): GameState {
     };
 }
 
-/** Mid-game, only a shuffle can be undone. Once the game has ended, everything can be. */
+/** Mid-game, only a shuffle or a reset can be undone. Once the game has ended, everything can be. */
 export function canUndo({steps, outcome}: GameState): boolean {
     const step = steps.at(-1);
     return step !== undefined && (outcome !== undefined || step.swap === undefined);
@@ -115,7 +116,7 @@ export function undo(game: GameState): GameState {
     if (!step || !canUndo(game)) {
         return game;
     }
-    const {words, numMoves, swap} = step;
+    const {words, numMoves, swap, isReset} = step;
     return {
         ...game,
         words,
@@ -124,8 +125,8 @@ export function undo(game: GameState): GameState {
         // Swapping the same letters again is what takes a swap back.
         lastSwap: swap && [...swap],
         steps: game.steps.slice(0, -1),
-        // Mid-game, only shuffles can be undone. After the end, the score is locked, so there's nothing to keep fair.
-        undoneShuffles: game.outcome ? [] : [...game.undoneShuffles, game.words],
+        // After the end, the score is locked, so there's nothing to keep fair.
+        undoneShuffles: game.outcome ? [] : isReset ? game.undoneShuffles : [...game.undoneShuffles, game.words],
     };
 }
 
@@ -163,23 +164,24 @@ export function shuffleGame(game: GameState, random?: () => number): GameState {
     };
 }
 
-/**
- * Start over from the first board, without any moves. The time and the outcome stay.
- * The shuffles since then give the same boards again, or starting over would be a free way to other ones.
- */
+/** Go back to the first board. The moves so far still count, or solving it twice would be a way to a better score. */
 export function reset(game: GameState): GameState {
-    const {steps, words, undoneShuffles, outcome} = game;
-    const shuffles = steps.flatMap(({swap}, i) => (swap ? [] : [steps[i + 1]?.words ?? words]));
+    if (!canReset(game)) {
+        return game;
+    }
     return {
         ...game,
         words: firstBoard(game),
         selected: undefined,
         lastSwap: undefined,
-        steps: [],
-        // Once it has ended, giving up is one of the steps too, and there's nothing to keep fair.
-        undoneShuffles: outcome ? [] : [...undoneShuffles, ...shuffles.reverse()],
-        numMoves: 0,
+        steps: [...game.steps, {words: game.words, numMoves: game.numMoves, swap: undefined, isReset: true}],
     };
+}
+
+/** Whether anything has changed since the start, or the last reset. */
+export function canReset({steps}: GameState): boolean {
+    const step = steps.at(-1);
+    return step !== undefined && !step.isReset;
 }
 
 /** Show the solution, unless the game has already ended. */

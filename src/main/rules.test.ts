@@ -1,5 +1,6 @@
 import {expect, test} from "bun:test";
 import {
+    canReset,
     canUndo,
     checkWin,
     firstBoard,
@@ -136,31 +137,23 @@ test("the first board is still known, whatever happens after", () => {
     expect(firstBoard(later)).toBe(game.words);
 });
 
-test("resetting starts over from the first board, but keeps the time", () => {
+test("resetting goes back to the first board, but keeps the moves and the time", () => {
     const played = {...shuffleGame(swap(game, a, {row: 2, column: 1})), time: 1500, selected: a};
-    expect(reset(played)).toEqual({...game, time: 1500, undoneShuffles: [played.words]});
-    expect(reset(game)).toEqual(game);
-});
-
-test("shuffling after a reset gives the same boards again", () => {
-    const start = startGame(["a", "at", "tea", "team", "steam", "stream", "streams"]);
-    const once = shuffleGame(start);
-    const twice = shuffleGame(swap(once, a, b));
-    const thrice = shuffleGame(twice);
-    let again = reset(undo(thrice));
-    for (const {words} of [once, twice, thrice]) {
-        again = shuffleGame(again);
-        expect(again.words).toEqual(words);
-    }
+    const again = reset(played);
+    expect(again).toMatchObject({words: game.words, numMoves: 2, time: 1500, selected: undefined});
+    expect(canReset(again)).toBeFalse();
+    expect(reset(again)).toBe(again);
+    expect(reset(game)).toBe(game);
+    expect(checkWin(swap(again, a, b), isWord).outcome).toEqual({result: "won", numMoves: 3, time: 1500});
+    // Undoing it isn't undoing a shuffle, which would give the first board again.
+    expect(undo(again)).toEqual({...played, selected: undefined});
 });
 
 test("resetting a game that has ended keeps its outcome", () => {
     const won = checkWin({...swap(game, a, b), time: 1500}, isWord);
     const again = reset(won);
-    expect(again).toEqual({...game, time: 1500, outcome: won.outcome});
-    expect(checkWin(swap(swap(swap(again, a, b), a, b), a, b), isWord).outcome).toEqual(won.outcome);
-    // The solution isn't a shuffle to get again.
-    expect(reset(giveUp(game)).undoneShuffles).toEqual([]);
+    expect(again).toMatchObject({words: game.words, outcome: won.outcome});
+    expect(checkWin(swap(again, a, b), isWord).outcome).toEqual(won.outcome);
 });
 
 test("undoing giving up doesn't make Shuffle give the solution", () => {

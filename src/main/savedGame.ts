@@ -104,12 +104,12 @@ function parseStep(value: unknown, solution: readonly string[]): Step | undefine
     if (!isObject(value)) {
         return undefined;
     }
-    const {words, numMoves, swap} = value;
+    const {words, numMoves, swap, isReset} = value;
     if (!isBoardOf(words, solution) || !isCount(numMoves)) {
         return undefined;
     }
     if (swap === undefined) {
-        return {words, numMoves, swap};
+        return {words, numMoves, swap, ...(isReset === true && {isReset})};
     }
     if (!Array.isArray(swap) || swap.length !== 2) {
         return undefined;

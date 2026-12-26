@@ -9,7 +9,6 @@ import {
     countMoves,
     describeScore,
     type GameState,
-    reset,
     shuffleGame,
     startGame,
     undo,
@@ -28,10 +27,8 @@ export interface Playing {
 
 /** The game being played. Like a game, it never changes: each function below returns the next one. */
 export interface Session extends Playing {
-    /** The game before this one, or this one before it was reset, which Undo can go back to until the first swap. */
+    /** The game before this one, which Undo can go back to until this one's first swap. */
     readonly previous: Playing | undefined;
-    /** Whether `previous`, if there is one, is this same game before it was reset. */
-    readonly wasReset?: boolean;
 }
 
 /** The largest size, up to this one, that the lexicon has words for. */
@@ -70,24 +67,16 @@ export function shuffleSession({daily}: Session, game: GameState): GameState {
     return seed === undefined ? shuffleGame(game) : shuffleSeeded(game, seed);
 }
 
-/** What to keep of a game to go back to, without animating its last swap again then. */
-function toGoBackTo({lexicon, size, game, daily}: Playing): Playing {
-    return {
-        lexicon,
-        size,
-        game: {...game, selected: undefined, lastSwap: undefined},
-        ...(daily !== undefined && {daily}),
-    };
-}
-
 /** Start a new game, the one `dealt` if there is one, keeping the last one to go back to. */
-export function startNext(last: Session, nextLexicon: Lexicon, nextSize: number, dealt?: DealtGame): Session {
-    return {...play(nextLexicon, nextSize, dealt), previous: toGoBackTo(last)};
-}
-
-/** Start the same game over, keeping what it was to go back to, in case that was a mistake. */
-export function resetSession(session: Session): Session {
-    return {...session, game: reset(session.game), previous: toGoBackTo(session), wasReset: true};
+export function startNext(
+    {lexicon, size, game}: Session,
+    nextLexicon: Lexicon,
+    nextSize: number,
+    dealt?: DealtGame,
+): Session {
+    // So that going back to it doesn't animate its last swap again.
+    const previous = {lexicon, size, game: {...game, selected: undefined, lastSwap: undefined}};
+    return {...play(nextLexicon, nextSize, dealt), previous};
 }
 
 /** Go on to the next state of the same game. */
@@ -108,16 +97,7 @@ export function undoSession(session: Session): Session | undefined {
     if (canUndo(session.game)) {
         return continueGame(session, undo(session.game));
     }
-    const {game, previous, wasReset} = session;
-    if (!previous) {
-        return undefined;
-    }
-    if (!wasReset) {
-        return {...previous, previous: undefined};
-    }
-    // The time played and the outcome since the reset stay.
-    const {time, outcome} = game;
-    return {...previous, game: {...previous.game, time, outcome}, previous: undefined};
+    return session.previous && {...session.previous, previous: undefined};
 }
 
 /** How every game like this one went. */

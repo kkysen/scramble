@@ -67,6 +67,6 @@ Items marked "undecided" are proposals that still need a decision.
   A shuffle costs a move, and undoing it gives the move back,
   but then shuffling again gives the same board.
   Once a game ends, its score is locked, and Undo steps back through all of it, including giving up.
-- Reset starts over from the first board, with no moves, in the daily puzzle too, but doesn't take time back.
-  Only the moves since then count. Once a game has ended, its score is locked, so playing it again is just for fun.
-  Undo takes back a reset, until the next swap.
+- Reset goes back to the first board, in the daily puzzle too. It isn't a move, but the moves and time so far still count,
+  or solving a board, resetting it, and solving it again would be a way to a better score.
+  Once a game has ended, its score is locked, so playing it again is just for fun.
