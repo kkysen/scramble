@@ -17,6 +17,7 @@ export interface OwnPlayer extends Player {
 }
 
 const playerKey = "scramble.player.saved";
+const declinedKey = "scramble.join.declined";
 const pendingKey = "scramble.results.saved";
 /** Results are only accepted for about two days, so there's no use for more. */
 const maxPendingDays = 3;
@@ -37,13 +38,39 @@ export function loadPlayer(): OwnPlayer | undefined {
     return parsePlayer(loadSaved(playerKey));
 }
 
+const listeners = new Set<() => void>();
+
+/** Call `listener` whenever what `shouldAskToJoin` returns can have changed. Returns how to stop. */
+export function onPlayerChange(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
+
+function playerChanged() {
+    listeners.forEach(listener => listener());
+}
+
 /** Returns whether it was saved. */
 export function savePlayer({id, name, number, secret}: OwnPlayer): boolean {
-    return trySave(playerKey, {id, name, number, secret});
+    const isSaved = trySave(playerKey, {id, name, number, secret});
+    playerChanged();
+    return isSaved;
 }
 
 function forgetPlayer() {
     localStorage.removeItem(playerKey);
+    playerChanged();
+}
+
+/** Whether they haven't joined, and haven't said that they don't want to. */
+export function shouldAskToJoin(): boolean {
+    return !loadPlayer() && loadSaved(declinedKey) !== true;
+}
+
+/** Never ask them to join again. They still can. */
+export function declineToJoin() {
+    trySave(declinedKey, true);
+    playerChanged();
 }
 
 /** Only the first of several players with the same name has no number. */
@@ -182,6 +209,7 @@ export async function rename(player: OwnPlayer, name: string): Promise<OwnPlayer
 /** Delete the player and all their results from the leaderboard. */
 export async function leaveLeaderboard({secret}: OwnPlayer) {
     await request("DELETE", "/players/me", secret);
+    declineToJoin();
     forgetPlayer();
 }
 

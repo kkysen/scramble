@@ -137,6 +137,50 @@ test("nothing is sent until the player joins, and then today's win is ranked", a
     expect(button("Join")).toBeDefined();
 });
 
+const isAsked = () => document.querySelector(".join") !== null;
+
+test("a win asks to join, and joining from there ranks it", async () => {
+    await open();
+    expect(isAsked()).toBeFalse();
+    await win();
+    expect(requests).toEqual([]);
+    await click(button("Join the Leaderboard"));
+    const opened = () => document.querySelector("dialog[open]");
+    // Asked to join, it starts with how to.
+    expect(opened()?.querySelector("h2 + p")?.textContent).toStartWith("Join to be ranked.");
+    await enterName("Khyber", "Join");
+    expect(isAsked()).toBeFalse();
+    expect(opened()?.querySelector("tbody tr")?.textContent).toStartWith("1Khyber (you)");
+});
+
+test("saying no to joining is remembered, and giving up doesn't ask", async () => {
+    await open();
+    await click(button("Free Play"));
+    await click(button("Give Up"));
+    expect(isAsked()).toBeFalse();
+    await click(button("Daily"));
+    await win();
+    await click(button("No Thanks"));
+    expect(isAsked()).toBeFalse();
+    await close();
+    await open();
+    expect(document.querySelector(".status")?.textContent).toStartWith("You won");
+    expect(isAsked()).toBeFalse();
+    expect(requests).toEqual([]);
+});
+
+test("leaving doesn't ask to join again", async () => {
+    await open();
+    await click(button("Leaderboard"));
+    await enterName("Khyber", "Join");
+    await win();
+    expect(isAsked()).toBeFalse();
+    await click(button("Leave"));
+    await click(button("Delete My Results"));
+    expect(loadPlayer()).toBeUndefined();
+    expect(isAsked()).toBeFalse();
+});
+
 async function enterNewName(name: string) {
     await click(button("Change Name"));
     await enterName(name, "Save");

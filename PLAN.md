@@ -32,6 +32,8 @@ Items marked "undecided" are proposals that still need a decision.
   It can't tell a person from a solver, and can hardly check the time.
 - There are no accounts, only a name and a secret key, which can move to another device along with the exported games.
   Nothing about a player is sent until they join, and leaving deletes everything of theirs.
+- Winning asks players who haven't joined to, until they join or say no, and then never again.
+  Giving up doesn't ask.
 - Names aren't unique, and are case sensitive.
   Players with the same name are numbered in the order they joined, and the first has no number.
 - All-time leaderboards rank the daily puzzles, and free play for each lexicon and size,

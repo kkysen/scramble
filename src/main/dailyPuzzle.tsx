@@ -61,6 +61,7 @@ export const DailyPuzzle: FC<{
             {session && (
                 <Game
                     session={session}
+                    shown={{today: day}}
                     stats={sessionStats(session, history)}
                     streak={streakOf(history, day)}
                     stopwatch={stopwatch}

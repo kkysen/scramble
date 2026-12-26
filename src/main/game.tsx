@@ -5,7 +5,7 @@ import {describeResult, describeStreak} from "./daily";
 import {AboutPar} from "./help";
 import {describeCount} from "./describeCount";
 import type {FinishedGame, Stats} from "./history";
-import {LeaderboardButton} from "./leaderboardDialog";
+import {JoinPrompt, LeaderboardButton, type Shown} from "./leaderboardDialog";
 import type {Lexicon} from "./lexicon";
 import {lexicons} from "./lexicons";
 import {LoadFailed} from "./loadFailed";
@@ -42,6 +42,8 @@ function describeFewest({fewestMoves, isFewest, leastMoves}: Answer): string {
 
 export const Game: FC<{
     session: Session;
+    /** What the leaderboard opens on. */
+    shown: Shown;
     /** Of every game like this one. */
     stats: Stats;
     /** How many daily puzzles in a row were won, if this is one. */
@@ -54,7 +56,7 @@ export const Game: FC<{
     startNew: (() => void) | undefined;
     onUndo: (() => void) | undefined;
     onReset: () => void;
-}> = ({session, stats, streak = 0, stopwatch, play, startNew, onUndo, onReset}) => {
+}> = ({session, shown, stats, streak = 0, stopwatch, play, startNew, onUndo, onReset}) => {
     const {lexicon, game, daily} = session;
     const {solution, words, outcome} = game;
     const {
@@ -106,6 +108,7 @@ export const Game: FC<{
                     </span>
                 )}
             </div>
+            {outcome?.result === "won" && <JoinPrompt shown={shown} />}
             <div className="stats">
                 <Timer time={outcome?.time ?? game.time} stopwatch={outcome ? undefined : stopwatch} />
                 <button className="par" popoverTarget="about-par">
@@ -233,24 +236,18 @@ export const Games: FC<{
         }
     }
 
+    const shown = session && {
+        kind: {lexicon: session.lexicon.name, size: session.game.solution.length},
+        isRanked: session.game.ranked !== undefined,
+    };
+
     return (
         <>
-            {bar &&
-                session &&
-                kindLexicon !== undefined &&
-                kindSize !== undefined &&
-                createPortal(
-                    <LeaderboardButton
-                        shown={{
-                            kind: {lexicon: kindLexicon, size: kindSize},
-                            isRanked: session.game.ranked !== undefined,
-                        }}
-                    />,
-                    bar,
-                )}
-            {session && (
+            {bar && shown && createPortal(<LeaderboardButton shown={shown} />, bar)}
+            {session && shown && (
                 <Game
                     session={session}
+                    shown={shown}
                     stats={sessionStats(session, history)}
                     stopwatch={stopwatch}
                     play={move => play(session, move)}

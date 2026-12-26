@@ -1,7 +1,8 @@
-import {type FC, useEffect, useRef, useState} from "react";
+import {type FC, useEffect, useId, useRef, useState, useSyncExternalStore} from "react";
 import {describeStreak} from "./daily";
 import {DayPicker} from "./dayPicker";
 import {
+    declineToJoin,
     describeError,
     describePlayer,
     fetchLeaderboard,
@@ -11,10 +12,12 @@ import {
     type Leaderboard,
     leaveLeaderboard,
     loadPlayer,
+    onPlayerChange,
     type OwnPlayer,
     type PlayerStats,
     rename,
     sendResults,
+    shouldAskToJoin,
     type Standings,
 } from "./leaderboard";
 import {beginRanked} from "./rankedGames";
@@ -166,7 +169,7 @@ const Joined: FC<{
 };
 
 /** What to open on: the daily puzzle, or free play, and whether the game being played counts for it. */
-type Shown = {readonly today: string} | {readonly kind: BoardKind; readonly isRanked: boolean};
+export type Shown = {readonly today: string} | {readonly kind: BoardKind; readonly isRanked: boolean};
 
 const DayResults: FC<{board: Leaderboard}> = ({board}) => {
     const average = describeAverage(board);
@@ -194,7 +197,7 @@ interface Loaded {
     readonly stats?: PlayerStats | undefined;
 }
 
-const Contents: FC<{shown: Shown}> = ({shown}) => {
+const Contents: FC<{shown: Shown; joinFirst: boolean}> = ({shown, joinFirst}) => {
     const today = "today" in shown ? shown.today : undefined;
     // The day whose ranking is shown, or nothing for all time.
     const [day, setDay] = useState(today);
@@ -266,8 +269,20 @@ const Contents: FC<{shown: Shown}> = ({shown}) => {
         }
     }
 
+    const joinForm = (
+        <>
+            <p>
+                Join to be ranked. That sends your name, and the result and moves of each game you finish: daily
+                puzzles, starting with the latest, and free play, starting with your next new game, where skipping a
+                game counts as not solving it. Everyone can see your name, results, and streak.
+            </p>
+            <NameForm initial="" label="Join" disabled={busy} onSubmit={name => change(() => join(name))} />
+        </>
+    );
+
     return (
         <>
+            {!player && joinFirst && joinForm}
             {today !== undefined && (
                 <div className="modes" role="group" aria-label="Period">
                     <button aria-pressed={day !== undefined} onClick={() => show(() => setDay(today))}>
@@ -317,48 +332,67 @@ const Contents: FC<{shown: Shown}> = ({shown}) => {
                     onLeave={() => change(() => leaveLeaderboard(player))}
                 />
             ) : (
-                <>
-                    <p>
-                        Join to be ranked. That sends your name, and the result and moves of each game you finish: daily
-                        puzzles, starting with the latest, and free play, starting with your next new game, where
-                        skipping a game counts as not solving it. Everyone can see your name, results, and streak.
-                    </p>
-                    <NameForm initial="" label="Join" disabled={busy} onSubmit={name => change(() => join(name))} />
-                </>
+                !joinFirst && joinForm
             )}
         </>
     );
 };
 
-/** The rankings, behind a button. Nothing is sent or loaded until it's opened. */
-export const LeaderboardButton: FC<{shown: Shown}> = ({shown}) => {
+/** The rankings, in a dialog. Nothing is sent or loaded until `open`. */
+function useLeaderboard(shown: Shown, joinFirst: boolean) {
     const dialog = useRef<HTMLDialogElement>(null);
+    const titleId = useId();
     // Counted so that each time it's opened, it loads again.
     const [numOpened, setNumOpened] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
-    return (
-        <>
-            <button
-                onClick={() => {
-                    setNumOpened(numOpened + 1);
-                    setIsOpen(true);
-                    dialog.current?.showModal();
-                }}
-            >
-                Leaderboard
-            </button>
+    return {
+        open() {
+            setNumOpened(numOpened + 1);
+            setIsOpen(true);
+            dialog.current?.showModal();
+        },
+        dialog: (
             <dialog
                 ref={dialog}
                 className="history leaderboard"
-                aria-labelledby="leaderboard-title"
+                aria-labelledby={titleId}
                 onClose={() => setIsOpen(false)}
             >
-                <h2 id="leaderboard-title">Leaderboard</h2>
-                {isOpen && <Contents key={numOpened} shown={shown} />}
+                <h2 id={titleId}>Leaderboard</h2>
+                {isOpen && <Contents key={numOpened} shown={shown} joinFirst={joinFirst} />}
                 <form method="dialog">
                     <button>Close</button>
                 </form>
             </dialog>
+        ),
+    };
+}
+
+export const LeaderboardButton: FC<{shown: Shown}> = ({shown}) => {
+    const {open, dialog} = useLeaderboard(shown, false);
+    return (
+        <>
+            <button onClick={open}>Leaderboard</button>
+            {dialog}
+        </>
+    );
+};
+
+/** Asks a player who has won to join, until they do or say no, since the button above the board is easy to miss. */
+export const JoinPrompt: FC<{shown: Shown}> = ({shown}) => {
+    const {open, dialog} = useLeaderboard(shown, true);
+    const isAsking = useSyncExternalStore(onPlayerChange, shouldAskToJoin);
+    return (
+        <>
+            {isAsking && (
+                <div className="join">
+                    <p>Want to see how you rank against other players?</p>
+                    <button onClick={open}>Join the Leaderboard</button>
+                    <button onClick={declineToJoin}>No Thanks</button>
+                </div>
+            )}
+            {/* It stays open after joining. */}
+            {dialog}
         </>
     );
 };
