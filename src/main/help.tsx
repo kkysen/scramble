@@ -45,7 +45,10 @@ export const Help: FC = () => {
                         With a keyboard, use the arrow keys to move around and <kbd>Enter</kbd> or <kbd>Space</kbd> to
                         select a letter. <kbd>Ctrl+Z</kbd> is <ButtonName>Undo</ButtonName>.
                     </li>
-                    <li>Each row changes color when it forms a word.</li>
+                    <li>
+                        Each row changes color when it forms a word. Tap <ButtonName>Words</ButtonName> to look up what
+                        the words mean, including the hidden ones once the game's over.
+                    </li>
                     <li>
                         <ButtonName>Shuffle</ButtonName> counts as a move, too, just like swapping 2 letters.
                     </li>

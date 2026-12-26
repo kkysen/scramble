@@ -43,6 +43,7 @@ import type {Stopwatch} from "./time";
 import {Timer} from "./timer";
 import {useAnswer} from "./useAnswer";
 import {useSession} from "./useSession";
+import {WordsButton} from "./wordsDialog";
 
 function describeFewest({fewestMoves, isFewest, leastMoves}: Answer): string {
     if (isFewest) {
@@ -91,6 +92,10 @@ export const Game: FC<{
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
+            if (event.target instanceof HTMLInputElement) {
+                // It undoes typing there.
+                return;
+            }
             if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key === "z") {
                 event.preventDefault();
                 onUndo?.();
@@ -126,6 +131,7 @@ export const Game: FC<{
                 </button>
                 {answer && <span className="fewest">Min: {describeFewest(answer)}</span>}
                 {answer && <span className="solutions">{describeCount(answer)}</span>}
+                <WordsButton game={game} lexicon={lexicon} />
             </div>
             <div className="stats">
                 {daily !== undefined && <span className="streak">{describeStreak(streak)}</span>}

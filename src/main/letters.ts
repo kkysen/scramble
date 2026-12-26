@@ -9,6 +9,11 @@ export function displayLetter(letter: string): string {
     return letter === "ß" ? "ẞ" : letter.toUpperCase();
 }
 
+/** A word as the board shows it. */
+export function displayWord(word: string): string {
+    return [...word].map(displayLetter).join("");
+}
+
 export function swapLetters(words: readonly string[], a: Position, b: Position): string[] {
     const rows = words.map(word => [...word]);
     const letterA = rows[a.row]?.[a.column];

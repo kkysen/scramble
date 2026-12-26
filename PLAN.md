@@ -18,6 +18,8 @@ Items marked "undecided" are proposals that still need a decision.
 - No hints.
 - Each language has one lexicon, which is as complete as possible, and which the hidden words come from too.
   There are usually enough solutions that no one has to guess an obscure one.
+- Words on the board link to the English Wiktionary for what they mean, whatever their language.
+  Only rows that are already shown to be words do, and the hidden words only once the game is over.
 - There is only one English, which takes both American and British spellings.
 - There is one daily puzzle, of size 5 in English, the same for everyone, which changes at each player's midnight.
   Each day opens on it, and then on whichever of it and free play was last chosen that day.

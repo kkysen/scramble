@@ -161,6 +161,29 @@ test("par is explained by tapping it, and in the instructions", async () => {
     expect(find('[aria-labelledby="help-title"]').textContent).toContain(about?.textContent ?? "no explanation");
 });
 
+test("words link to what they mean, and the hidden ones only show once the game is over", async () => {
+    await open();
+    const listed = () => [...document.querySelectorAll(".word-list li")].map(e => e.textContent);
+    const before = board();
+    await click(button("Words"));
+    expect(listed().length).toBe(3);
+    expect(
+        listed()
+            .map(text => text?.replace(/Meaning|not a word/, ""))
+            .join(""),
+    ).toBe(before);
+    expect(find(".words").textContent).not.toContain("Hidden Words");
+    await click(find(".words form button"));
+    await click(button("Give Up"));
+    await click(button("Reset"));
+    await click(button("Words"));
+    expect(find(".words").textContent).toContain("Hidden Words");
+    expect(listed().slice(3)).toEqual(["AMeaning", "ATMeaning", "TEAMeaning"]);
+    expect(find<HTMLAnchorElement>(".words ul:last-of-type li:last-child a").href).toBe(
+        "https://en.wiktionary.org/wiki/Special:Search?search=tea&go=Go#English",
+    );
+});
+
 test("the arrow keys move between letters, and Escape deselects", async () => {
     await open();
     tiles()[0]?.focus();

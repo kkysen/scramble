@@ -289,6 +289,42 @@ main:has(> .options) {
     text-align: left;
 }
 
+.words {
+    width: 26rem;
+}
+
+.word-list {
+    margin: 0.5rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.word-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    margin: 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.listed-word {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: bold;
+}
+
+/* easy to tap */
+.word-list a {
+    padding: 0.6rem 0;
+    color: inherit;
+}
+
+.not-a-word {
+    color: var(--muted);
+}
+
 .leaderboard table {
     width: 100%;
     border-collapse: collapse;
@@ -497,8 +533,9 @@ main:has(> .options) {
     font-variant-numeric: tabular-nums;
 }
 
-/* It explains itself when it's tapped. */
-.par {
+/* They open something when they're tapped, but are among text. */
+.par,
+.look-up {
     min-height: 1.5rem;
     padding: 0 0.25rem;
     border: none;
