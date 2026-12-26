@@ -525,8 +525,8 @@ main:has(> .options) {
     }
 
     .actions button {
-        padding: 0 0.35rem;
-        font-size: 0.9375rem;
+        padding: 0 0.25rem;
+        font-size: 0.875rem;
     }
 }
 
