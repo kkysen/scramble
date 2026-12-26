@@ -196,3 +196,40 @@ test("the instructions open at the top, even when they don't fit", async ({page}
     await expect(page.getByRole("heading", {name: "How to Play"})).toBeInViewport({ratio: 1});
     await expect(page.getByRole("dialog").getByRole("button", {name: "Close"})).not.toBeInViewport();
 });
+
+test("any word can be typed in to report it", async ({page}) => {
+    const reports: unknown[] = [];
+    await page.route("**/words/reports", route => {
+        // The browser asks if it can send JSON to another site first.
+        if (route.request().method() === "POST") {
+            reports.push(route.request().postDataJSON());
+        }
+        return route.fulfill({
+            status: 204,
+            headers: {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type"},
+        });
+    });
+    const letters = await openUnsolved(page);
+    await page.getByRole("button", {name: "Shuffle"}).click();
+    const board = await letters.allInnerTexts();
+    await page.getByRole("button", {name: "Words", exact: true}).click();
+    const dialog = page.getByRole("dialog", {name: "Words"});
+    const word = dialog.getByRole("textbox", {name: "Word", exact: true});
+    const suggest = dialog.getByRole("button", {name: "Suggest as a Word"});
+    await word.fill("two words");
+    await expect(dialog).toContainText("Words can only have letters.");
+    await expect(suggest).toBeDisabled();
+    await word.fill("tea");
+    await expect(dialog.getByRole("button", {name: "Report as Not a Word"})).toBeEnabled();
+    await word.fill("Burn");
+    const note = dialog.getByRole("textbox", {name: /What does it mean/});
+    await note.pressSequentially("a small stream");
+    // It undoes typing, and not the shuffle.
+    await note.press("Control+z");
+    await expect(letters).toHaveText(board);
+    await note.fill("a small stream");
+    await suggest.click();
+    await expect(dialog).toContainText("Thanks for reporting BURN!");
+    await expect(note).toHaveValue("");
+    expect(reports).toEqual([{lexicon: "English", word: "burn", isInLexicon: false, note: "a small stream"}]);
+});

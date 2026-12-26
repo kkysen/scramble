@@ -19,6 +19,7 @@ import {
     readLeaderboard,
     renamePlayer,
 } from "./store";
+import {addReport, parseReport} from "./wordReports";
 
 export interface RateLimiter {
     limit(options: {key: string}): Promise<{success: boolean}>;
@@ -29,6 +30,7 @@ export interface Bindings {
     readonly JOIN_LIMIT: RateLimiter;
     readonly SUBMIT_LIMIT: RateLimiter;
     readonly GAME_LIMIT: RateLimiter;
+    readonly REPORT_LIMIT: RateLimiter;
     readonly ASSETS: Assets;
 }
 
@@ -53,7 +55,7 @@ async function checkLimit(limiter: RateLimiter, key: string) {
     }
 }
 
-/** What to limit joining by: an IPv4 address, or the first half of an IPv6 one, since one home has all of the rest. */
+/** What to limit those who haven't joined by: an IPv4 address, or the first half of an IPv6 one, since one home has all of the rest. */
 export function networkOf(address: string): string {
     if (!address.includes(":")) {
         return address;
@@ -132,9 +134,13 @@ async function requirePlayer(context: Context): Promise<KnownPlayer> {
     return player;
 }
 
+/** Only the rate limiter gets the address. It's never stored or logged. */
+function checkNetworkLimit(limiter: RateLimiter, request: Request): Promise<void> {
+    return checkLimit(limiter, networkOf(request.headers.get("CF-Connecting-IP") ?? ""));
+}
+
 async function join({request, env}: Context): Promise<Response> {
-    // Only the rate limiter gets the address. It's never stored or logged.
-    await checkLimit(env.JOIN_LIMIT, networkOf(request.headers.get("CF-Connecting-IP") ?? ""));
+    await checkNetworkLimit(env.JOIN_LIMIT, request);
     const name = await readName(request);
     const secret = makeSecret();
     const player = await addPlayer(env.DB, crypto.randomUUID(), await hashSecret(secret), name);
@@ -232,6 +238,17 @@ async function finish(context: Context): Promise<Response> {
     return Response.json(outcome, {status: 201});
 }
 
+/** Report a word. It doesn't take joining, and isn't linked to a player who has. */
+async function reportWord({request, env, now}: Context): Promise<Response> {
+    await checkNetworkLimit(env.REPORT_LIMIT, request);
+    const report = parseReport(await readFields(request));
+    if ((await new Words(env.ASSETS, report.lexicon).has(report.word)) !== report.isInLexicon) {
+        throw new ApiError(409, "lexiconChanged", "the lexicon isn't the same as the player's");
+    }
+    await addReport(env.DB, report, now);
+    return new Response(null, {status: 204});
+}
+
 function parseOrder(order: string | null): StandingsOrder {
     if (!isStandingsOrder(order)) {
         throw new ApiError(400, "invalidOrder", "there is no such order");
@@ -263,6 +280,9 @@ function routesOf(path: string): Readonly<Record<string, Handler>> | undefined {
     }
     if (path === "/games/result") {
         return {POST: finish};
+    }
+    if (path === "/words/reports") {
+        return {POST: reportWord};
     }
     if (path === "/standings/daily" || path === "/standings/free") {
         return {GET: context => readAllTime(context, path === "/standings/daily")};

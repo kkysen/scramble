@@ -20,6 +20,9 @@ Items marked "undecided" are proposals that still need a decision.
   There are usually enough solutions that no one has to guess an obscure one.
 - Words on the board link to the English Wiktionary for what they mean, whatever their language.
   Only rows that are already shown to be words do, and the hidden words only once the game is over.
+- Players can report words that aren't real, or that a lexicon lacks, with an optional note, without joining.
+  Reports don't say who sent them, and only the developer sees them, with `just wordReports`.
+  They never change a lexicon by themselves.
 - There is only one English, which takes both American and British spellings.
 - There is one daily puzzle, of size 5 in English, the same for everyone, which changes at each player's midnight.
   Each day opens on it, and then on whichever of it and free play was last chosen that day.

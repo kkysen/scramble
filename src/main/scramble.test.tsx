@@ -169,16 +169,16 @@ test("words link to what they mean, and the hidden ones only show once the game 
     expect(listed().length).toBe(3);
     expect(
         listed()
-            .map(text => text?.replace(/Meaning|not a word/, ""))
+            .map(text => text?.replace(/(Meaning|not a word)Report/, ""))
             .join(""),
     ).toBe(before);
     expect(find(".words").textContent).not.toContain("Hidden Words");
-    await click(find(".words form button"));
+    await click(find(".words form[method=dialog] button"));
     await click(button("Give Up"));
     await click(button("Reset"));
     await click(button("Words"));
     expect(find(".words").textContent).toContain("Hidden Words");
-    expect(listed().slice(3)).toEqual(["AMeaning", "ATMeaning", "TEAMeaning"]);
+    expect(listed().slice(3)).toEqual(["AMeaningReport", "ATMeaningReport", "TEAMeaningReport"]);
     expect(find<HTMLAnchorElement>(".words ul:last-of-type li:last-child a").href).toBe(
         "https://en.wiktionary.org/wiki/Special:Search?search=tea&go=Go#English",
     );

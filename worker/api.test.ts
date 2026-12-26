@@ -15,6 +15,7 @@ function makeEnv(success = true): Bindings & {readonly DB: TestDatabase} {
         JOIN_LIMIT: limiter,
         SUBMIT_LIMIT: limiter,
         GAME_LIMIT: limiter,
+        REPORT_LIMIT: limiter,
         ASSETS: testAssets,
     };
 }

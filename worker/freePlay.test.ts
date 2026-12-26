@@ -14,7 +14,14 @@ const day = "2026-12-22";
 const noon = Date.parse("2026-12-22T12:00:00Z");
 
 function makeEnv(): Bindings & {readonly DB: TestDatabase} {
-    return {DB: new TestDatabase(), JOIN_LIMIT: allow, SUBMIT_LIMIT: allow, GAME_LIMIT: allow, ASSETS: testAssets};
+    return {
+        DB: new TestDatabase(),
+        JOIN_LIMIT: allow,
+        SUBMIT_LIMIT: allow,
+        GAME_LIMIT: allow,
+        REPORT_LIMIT: allow,
+        ASSETS: testAssets,
+    };
 }
 
 async function send(env: Bindings, method: string, path: string, secret?: string, body?: unknown) {

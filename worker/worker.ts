@@ -7,6 +7,7 @@ interface Env {
     readonly JOIN_LIMIT: RateLimit;
     readonly SUBMIT_LIMIT: RateLimit;
     readonly GAME_LIMIT: RateLimit;
+    readonly REPORT_LIMIT: RateLimit;
     readonly ASSETS: Fetcher;
 }
 

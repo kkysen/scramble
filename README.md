@@ -81,6 +81,10 @@ Run `bun run lexicons` again after pulling a change to them.
 To add a lexicon, or to use a newer version of a source, edit `scripts/buildLexicons.ts`,
 and then run `just updateLexicons`, which builds them all and saves their new hashes.
 
+Players can report words that a lexicon has and shouldn't, or the other way around.
+`just wordReports` lists them, the most reported first, with links to look them up.
+It takes being logged in to Cloudflare, with `bunx wrangler login`.
+
 ## License
 
 The code is under the [MIT License](LICENSE).

@@ -18,12 +18,13 @@
             "migrations_dir": "migrations",
         },
     ],
-    // Joining is limited by IP address, and submitting by player.
+    // Joining and reporting words are limited by IP address, and submitting by player.
     // These count separately in each Cloudflare location. The period is in seconds.
     "ratelimits": [
         {"name": "JOIN_LIMIT", "namespace_id": "1001", "simple": {"limit": 20, "period": 60}},
         {"name": "SUBMIT_LIMIT", "namespace_id": "1002", "simple": {"limit": 10, "period": 60}},
         // Free play, for each game begun and each one finished.
         {"name": "GAME_LIMIT", "namespace_id": "1003", "simple": {"limit": 60, "period": 60}},
+        {"name": "REPORT_LIMIT", "namespace_id": "1004", "simple": {"limit": 10, "period": 60}},
     ],
 }

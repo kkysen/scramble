@@ -316,9 +316,12 @@ main:has(> .options) {
 }
 
 /* easy to tap */
-.word-list a {
+.word-list :is(a, button) {
     padding: 0.6rem 0;
+    border: none;
+    background: none;
     color: inherit;
+    text-decoration: underline;
 }
 
 .not-a-word {
@@ -388,6 +391,35 @@ main:has(> .options) {
 
 .name input {
     flex: 1;
+}
+
+.report {
+    text-align: left;
+}
+
+.report label {
+    display: block;
+    margin-top: 0.5rem;
+}
+
+.report input {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+}
+
+/* or the button moves as it's typed */
+.report p {
+    min-height: 1.4em;
+    margin: 0.5rem 0;
+}
+
+.words form[method="dialog"] {
+    margin-top: 1rem;
+}
+
+.name input,
+.report input {
     box-sizing: border-box;
     min-width: 0;
     min-height: 2.75rem;

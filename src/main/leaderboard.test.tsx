@@ -24,7 +24,7 @@ let requests: string[] = [];
 let root: Root | undefined;
 
 function env(): Bindings {
-    return {DB: db, JOIN_LIMIT: allow, SUBMIT_LIMIT: allow, GAME_LIMIT: allow, ASSETS: testAssets};
+    return {DB: db, JOIN_LIMIT: allow, SUBMIT_LIMIT: allow, GAME_LIMIT: allow, REPORT_LIMIT: allow, ASSETS: testAssets};
 }
 
 async function open() {
@@ -338,4 +338,44 @@ test("the daily puzzle has an all-time leaderboard, and any past day's", async (
     await click(button("All Time"));
     expect(rows()[0]).toStartWith("1Khyber (you)");
     expect(dialog()).toContain("1 player has solved 1 of 1 daily puzzles");
+});
+
+test("words on the board can be reported without joining, whether or not they're in the lexicon", async () => {
+    await open();
+    await click(button("Give Up"));
+    await click(button("Words"));
+    const inputs = () => [...document.querySelectorAll<HTMLInputElement>(".report input")];
+    const message = () => document.querySelector(".report p")?.textContent;
+    const last = (selector: string) => [...document.querySelectorAll<HTMLElement>(`.word-list ${selector}`)].at(-1);
+    async function reportLast(): Promise<string> {
+        const word = last(".listed-word")?.textContent ?? "";
+        await click(last("button") ?? document.body);
+        expect(inputs().map(input => input.value)).toEqual([word, ""]);
+        expect(document.activeElement).toBe(inputs()[1] ?? null);
+        return word;
+    }
+    const real = await reportLast();
+    expect(message()).toBe(`${real} is in the lexicon.`);
+    isOnline = false;
+    await click(button("Report as Not a Word"));
+    expect(message()).toBe("The report couldn't be sent. Try again later.");
+    expect(inputs()[0]?.value).toBe(real);
+    isOnline = true;
+    await click(button("Report as Not a Word"));
+    expect(message()).toBe(`Thanks for reporting ${real}!`);
+    expect(inputs()[0]?.value).toBe("");
+    await click(button("Close"));
+
+    // The next one is from an unfinished board, so its last row isn't a word.
+    await close();
+    localStorage.clear();
+    await open();
+    await click(button("Words"));
+    const scrambled = await reportLast();
+    expect(message()).toBe(`${scrambled} isn't in the lexicon.`);
+    await click(button("Suggest as a Word"));
+    expect(db.sqlite.query("SELECT lexicon, word, in_lexicon, note FROM word_reports").all()).toEqual([
+        {lexicon: "English", word: real.toLowerCase(), in_lexicon: 1, note: ""},
+        {lexicon: "English", word: scrambled.toLowerCase(), in_lexicon: 0, note: ""},
+    ]);
 });

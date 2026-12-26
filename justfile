@@ -19,6 +19,10 @@ installHooks:
 # Run after editing `public/favicon.svg`.
 renderIcons: (script "renderIcons")
 
+# List the words that players reported.
+wordReports *args:
+    bun ./scripts/wordReports.ts {{args}}
+
 # Build the lexicons that are missing, and check that they're the same as everyone's.
 buildLexicons:
     bun ./scripts/buildLexicons.ts

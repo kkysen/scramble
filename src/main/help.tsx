@@ -47,7 +47,8 @@ export const Help: FC = () => {
                     </li>
                     <li>
                         Each row changes color when it forms a word. Tap <ButtonName>Words</ButtonName> to look up what
-                        the words mean, including the hidden ones once the game's over.
+                        the words mean, including the hidden ones once the game's over. You can also report words there
+                        that aren't real, or real ones that are missing.
                     </li>
                     <li>
                         <ButtonName>Shuffle</ButtonName> counts as a move, too, just like swapping 2 letters.
@@ -81,7 +82,7 @@ export const Help: FC = () => {
                         fastest time. There are also all-time leaderboards for the daily puzzles and for free play
                         (separately for each lexicon and size). These go by best score, most solved, average, or win
                         rate. There, if you skip a game, it counts as one you didn't solve. Nothing about you is sent
-                        unless you join.
+                        unless you join. If you report a word, only the word and what you write about it are.
                     </li>
                     <li>
                         Tap{" "}
