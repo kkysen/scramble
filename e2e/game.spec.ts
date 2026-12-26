@@ -163,6 +163,8 @@ test("everything fits the width of small screens", async ({page}) => {
     }
     // The daily puzzle, and then free play at the default size and a big one, with the real lexicon.
     await page.goto("");
+    // One of the widest fonts, so that it fits in others too, whichever ones are installed here.
+    await page.addStyleTag({content: 'body { font-family: "DejaVu Sans", Verdana, sans-serif }'});
     const letters = page.getByTestId("letter");
     await expect(letters).toHaveCount(15);
     await page.getByRole("button", {name: "Give Up"}).click();

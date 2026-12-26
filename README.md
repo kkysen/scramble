@@ -35,6 +35,7 @@ Plain `bun test` fails, since it runs every file on the same simulated page.
 Run it once, at the end of a change that touches any of those.
 It uses only one Chromium, to keep laptops cool.
 `bun run test:e2e:all` tests Firefox and WebKit too, like CI does on every push.
+Run `just installHooks` once to run it before every push too, and stop the push if it fails.
 Before the first `bun run test:e2e`, install its browsers with `bunx playwright install chromium firefox webkit`.
 
 The version in the corner is `major.minor` from `package.json`, then the number of commits.
