@@ -6,6 +6,7 @@ import {
     type GameState,
     giveUp,
     isSolved,
+    reset,
     shuffleGame,
     startGame,
     swap,
@@ -133,6 +134,33 @@ test("the first board is still known, whatever happens after", () => {
     expect(firstBoard(game)).toBe(game.words);
     const later = giveUp(shuffleGame(swap(game, a, {row: 2, column: 1})));
     expect(firstBoard(later)).toBe(game.words);
+});
+
+test("resetting starts over from the first board, but keeps the time", () => {
+    const played = {...shuffleGame(swap(game, a, {row: 2, column: 1})), time: 1500, selected: a};
+    expect(reset(played)).toEqual({...game, time: 1500, undoneShuffles: [played.words]});
+    expect(reset(game)).toEqual(game);
+});
+
+test("shuffling after a reset gives the same boards again", () => {
+    const start = startGame(["a", "at", "tea", "team", "steam", "stream", "streams"]);
+    const once = shuffleGame(start);
+    const twice = shuffleGame(swap(once, a, b));
+    const thrice = shuffleGame(twice);
+    let again = reset(undo(thrice));
+    for (const {words} of [once, twice, thrice]) {
+        again = shuffleGame(again);
+        expect(again.words).toEqual(words);
+    }
+});
+
+test("resetting a game that has ended keeps its outcome", () => {
+    const won = checkWin({...swap(game, a, b), time: 1500}, isWord);
+    const again = reset(won);
+    expect(again).toEqual({...game, time: 1500, outcome: won.outcome});
+    expect(checkWin(swap(swap(swap(again, a, b), a, b), a, b), isWord).outcome).toEqual(won.outcome);
+    // The solution isn't a shuffle to get again.
+    expect(reset(giveUp(game)).undoneShuffles).toEqual([]);
 });
 
 test("undoing giving up doesn't make Shuffle give the solution", () => {

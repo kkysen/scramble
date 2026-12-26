@@ -53,7 +53,8 @@ export const Game: FC<{
     /** A daily puzzle has no next one until tomorrow. */
     startNew: (() => void) | undefined;
     onUndo: (() => void) | undefined;
-}> = ({session, stats, streak = 0, stopwatch, play, startNew, onUndo}) => {
+    onReset: () => void;
+}> = ({session, stats, streak = 0, stopwatch, play, startNew, onUndo, onReset}) => {
     const {lexicon, game, daily} = session;
     const {solution, words, outcome} = game;
     const {
@@ -142,6 +143,9 @@ export const Game: FC<{
                 <button disabled={!onUndo} onClick={onUndo}>
                     Undo
                 </button>
+                <button disabled={game.steps.length === 0} onClick={onReset}>
+                    Reset
+                </button>
                 <button onClick={() => play(game => shuffleSession(session, game))}>Shuffle</button>
                 <button disabled={outcome !== undefined} onClick={() => play(giveUp)}>
                     Give Up
@@ -166,7 +170,7 @@ export const Games: FC<{
     const [size, setSize] = useState(savedSize);
     const [failed, setFailed] = useState(false);
     const [numRetries, setNumRetries] = useState(0);
-    const {session, setSession, stopwatch, play, undo} = useSession(setHistory);
+    const {session, setSession, stopwatch, play, undo, reset} = useSession(setHistory);
 
     // The last game can still be played while a newly chosen lexicon loads.
     const loading = session?.lexicon.handle !== lexiconHandle;
@@ -256,6 +260,7 @@ export const Games: FC<{
                         setSession(startNext(current, lexicon, size, nextDealt(lexicon, size)));
                     }}
                     onUndo={undoSession(session) && (() => undoLast(session))}
+                    onReset={() => reset(session)}
                 />
             )}
             {loading && !failed && <div role="status">Loading...</div>}

@@ -175,6 +175,11 @@ test("everything fits the width of small screens", async ({page}) => {
         await expect(letters).toHaveCount((size * (size + 1)) / 2);
         await expectToFit();
     }
+    // The buttons are all in one row on most phones.
+    await page.setViewportSize({width: 360, height: 660});
+    const newGame = await page.getByRole("button", {name: "New Game"}).boundingBox();
+    const giveUp = await page.getByRole("button", {name: "Give Up"}).boundingBox();
+    expect(giveUp?.y).toBe(newGame?.y);
     // At size 5, choosing another size doesn't take scrolling, even with a phone browser's toolbars.
     await page.setViewportSize({width: 384, height: 660});
     await page.getByLabel("Size").selectOption("5");

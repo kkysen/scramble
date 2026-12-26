@@ -492,9 +492,20 @@ main:has(> .options) {
     gap: 0.4rem;
 }
 
-/* so that they all fit in a row on a phone 360 pixels wide */
 .actions button {
     padding: 0 0.55rem;
+}
+
+/* so that they all fit in a row on a phone 360 pixels wide */
+@media (width < 27rem) {
+    .actions {
+        gap: 0.25rem;
+    }
+
+    .actions button {
+        padding: 0 0.35rem;
+        font-size: 0.9375rem;
+    }
 }
 
 /* or it leaves a gap */

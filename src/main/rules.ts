@@ -163,6 +163,25 @@ export function shuffleGame(game: GameState, random?: () => number): GameState {
     };
 }
 
+/**
+ * Start over from the first board, without any moves. The time and the outcome stay.
+ * The shuffles since then give the same boards again, or starting over would be a free way to other ones.
+ */
+export function reset(game: GameState): GameState {
+    const {steps, words, undoneShuffles, outcome} = game;
+    const shuffles = steps.flatMap(({swap}, i) => (swap ? [] : [steps[i + 1]?.words ?? words]));
+    return {
+        ...game,
+        words: firstBoard(game),
+        selected: undefined,
+        lastSwap: undefined,
+        steps: [],
+        // Once it has ended, giving up is one of the steps too, and there's nothing to keep fair.
+        undoneShuffles: outcome ? [] : [...undoneShuffles, ...shuffles.reverse()],
+        numMoves: 0,
+    };
+}
+
 /** Show the solution, unless the game has already ended. */
 export function giveUp(game: GameState): GameState {
     if (game.outcome) {

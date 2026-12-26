@@ -23,7 +23,7 @@ export const DailyPuzzle: FC<{
     const [day, setDay] = useState(today);
     const [failed, setFailed] = useState(false);
     const [numRetries, setNumRetries] = useState(0);
-    const {session, setSession, stopwatch, play, undo} = useSession(setHistory);
+    const {session, setSession, stopwatch, play, undo, reset} = useSession(setHistory);
 
     useEffect(() => {
         let isCurrent = true;
@@ -67,6 +67,7 @@ export const DailyPuzzle: FC<{
                     play={move => play(session, move)}
                     startNew={undefined}
                     onUndo={undoSession(session) && (() => undo(session))}
+                    onReset={() => reset(session)}
                 />
             )}
             {day !== today && <button onClick={() => setDay(today)}>Play Today's Puzzle</button>}

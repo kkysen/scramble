@@ -4,7 +4,7 @@ import {addToHistory, type FinishedGame, finishedGame} from "./history";
 import {keepResult, type ResultOf, sendResults} from "./leaderboard";
 import type {GameState} from "./rules";
 import {saveSession} from "./savedGame";
-import {continueGame, playedFor, type Session, undoSession} from "./session";
+import {continueGame, playedFor, resetSession, type Session, undoSession} from "./session";
 import {submissionOf} from "./submission";
 import {Stopwatch} from "./time";
 
@@ -83,5 +83,9 @@ export function useSession(setHistory: (history: readonly FinishedGame[]) => voi
         return undone;
     }
 
-    return {session, setSession, stopwatch, play, undo};
+    function reset(last: Session) {
+        setSession(resetSession(playedFor(last, stopwatch.take())));
+    }
+
+    return {session, setSession, stopwatch, play, undo, reset};
 }

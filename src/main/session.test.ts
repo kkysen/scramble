@@ -5,6 +5,7 @@ import {
     continueGame,
     openSession,
     playedFor,
+    resetSession,
     type Session,
     sessionStats,
     startNext,
@@ -143,6 +144,23 @@ test("undo doesn't take back time, and the previous game goes on from its own", 
     const undone = undoSession(shuffled);
     expect(undone?.game).toMatchObject({numMoves: 0, time: 900});
     expect(undone && undoSession(undone)?.game.time).toBe(0);
+});
+
+test("undo takes back a reset, but not the time since, until a swap", () => {
+    const played = {...continueGame(session, swap(game, a, c)), daily: "2026-12-22"};
+    const again = playedFor(resetSession(played), 900);
+    expect(again).toMatchObject({daily: "2026-12-22", game: {words: game.words, numMoves: 0}});
+    const undone = undoSession(again);
+    expect(undone).toEqual({...played, game: {...played.game, lastSwap: undefined, time: 900}});
+    expect(undoSession(continueGame(again, swap(again.game, a, c)))).toBeUndefined();
+});
+
+test("undoing a reset doesn't take back an outcome since", () => {
+    const again = resetSession(continueGame(session, swap(game, a, c)));
+    const ended = continueGame(again, giveUp(again.game));
+    const undone = undoSession(ended);
+    const undoneTwice = undone && undoSession(undone);
+    expect(undoneTwice?.game).toMatchObject({numMoves: 1, outcome: {result: "gaveUp", numMoves: 0}});
 });
 
 test("the stats are of the same lexicon and size", () => {
